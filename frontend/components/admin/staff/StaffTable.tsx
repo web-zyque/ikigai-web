@@ -235,9 +235,7 @@ export default function StaffTable({
               <th className="px-6 py-3.5 font-medium uppercase tracking-wider whitespace-nowrap">
                 Status
               </th>
-              <th className="px-6 py-3.5 font-medium uppercase tracking-wider text-right whitespace-nowrap">
-                Action
-              </th>
+              
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
@@ -287,80 +285,6 @@ export default function StaffTable({
 
                   <td className="px-6 py-4 whitespace-nowrap">
                     {renderStatusBadge(member.status)}
-                  </td>
-
-                  <td
-                    className="px-6 py-4 whitespace-nowrap text-right relative"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="relative inline-block text-left" ref={activeMenuStaffId === member.id ? menuRef : null}>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setActiveMenuStaffId((curr) => (curr === member.id ? null : member.id))
-                        }
-                        aria-label="Open staff actions"
-                        className="grid h-8 w-8 place-items-center rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer"
-                      >
-                        <MoreVertical className="h-4 w-4" />
-                      </button>
-
-                      {activeMenuStaffId === member.id && (
-                        <div className="absolute right-0 mt-1 w-44 rounded-xl border border-white/10 bg-[#161616] p-1 shadow-2xl z-50 text-xs">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveMenuStaffId(null);
-                              onViewStaff(member);
-                            }}
-                            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-white/80 hover:text-white hover:bg-white/5 transition-colors text-left cursor-pointer"
-                          >
-                            <Eye className="h-3.5 w-3.5 text-white/40" />
-                            <span>View Details</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveMenuStaffId(null);
-                              onEditStaff(member);
-                            }}
-                            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-white/80 hover:text-white hover:bg-white/5 transition-colors text-left cursor-pointer"
-                          >
-                            <Pencil className="h-3.5 w-3.5 text-white/40" />
-                            <span>Edit Staff</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveMenuStaffId(null);
-                              onToggleStatus(member.id);
-                            }}
-                            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-white/80 hover:text-white hover:bg-white/5 transition-colors text-left cursor-pointer"
-                          >
-                            <Power className="h-3.5 w-3.5 text-white/40" />
-                            <span>{member.status === "Active" ? "Set Inactive" : "Set Active"}</span>
-                          </button>
-
-                          {onDeleteStaff && (
-                            <div className="pt-1 mt-1 border-t border-white/10">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setActiveMenuStaffId(null);
-                                  onDeleteStaff(member);
-                                }}
-                                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors text-left cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                                <span>Delete Staff</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
                   </td>
                 </tr>
               ))
