@@ -3,6 +3,7 @@ import { StaffMember } from "@/types/staff.types";
 export const INITIAL_MOCK_STAFF: StaffMember[] = [
   {
     id: "STF-1001",
+    adminId: "001",
     name: "Rohan Varma",
     email: "rohan.varma@ikigai-auto.com",
     phone: "+91 98201 44521",
@@ -13,6 +14,7 @@ export const INITIAL_MOCK_STAFF: StaffMember[] = [
   },
   {
     id: "STF-1002",
+    adminId: "002",
     name: "Aditya Deshmukh",
     email: "aditya.d@ikigai-auto.com",
     phone: "+91 97654 32189",
@@ -23,6 +25,7 @@ export const INITIAL_MOCK_STAFF: StaffMember[] = [
   },
   {
     id: "STF-1003",
+    adminId: "003",
     name: "Pooja Nair",
     email: "pooja.nair@ikigai-auto.com",
     phone: "+91 94471 89023",
@@ -33,6 +36,7 @@ export const INITIAL_MOCK_STAFF: StaffMember[] = [
   },
   {
     id: "STF-1004",
+    adminId: "004",
     name: "Kabir Mehta",
     email: "kabir.m@ikigai-auto.com",
     phone: "+91 98112 76543",
@@ -43,6 +47,7 @@ export const INITIAL_MOCK_STAFF: StaffMember[] = [
   },
   {
     id: "STF-1005",
+    adminId: "005",
     name: "Sneha Sengupta",
     email: "sneha.s@ikigai-auto.com",
     phone: "+91 98300 45678",
@@ -53,6 +58,7 @@ export const INITIAL_MOCK_STAFF: StaffMember[] = [
   },
   {
     id: "STF-1006",
+    adminId: "006",
     name: "Manish Kulkarni",
     email: "manish.k@ikigai-auto.com",
     phone: "+91 98920 12345",
@@ -63,6 +69,7 @@ export const INITIAL_MOCK_STAFF: StaffMember[] = [
   },
   {
     id: "STF-1007",
+    adminId: "007",
     name: "Ananya Iyer",
     email: "ananya.iyer@ikigai-auto.com",
     phone: "+91 97110 98765",
@@ -73,6 +80,7 @@ export const INITIAL_MOCK_STAFF: StaffMember[] = [
   },
   {
     id: "STF-1008",
+    adminId: "008",
     name: "Vikram Chauhan",
     email: "vikram.c@ikigai-auto.com",
     phone: "+91 98290 65432",
@@ -83,6 +91,7 @@ export const INITIAL_MOCK_STAFF: StaffMember[] = [
   },
   {
     id: "STF-1009",
+    adminId: "009",
     name: "Deepak Sharma",
     email: "deepak.s@ikigai-auto.com",
     phone: "+91 99100 23456",
@@ -93,6 +102,7 @@ export const INITIAL_MOCK_STAFF: StaffMember[] = [
   },
   {
     id: "STF-1010",
+    adminId: "010",
     name: "Harshita Rao",
     email: "harshita.r@ikigai-auto.com",
     phone: "+91 94901 34567",

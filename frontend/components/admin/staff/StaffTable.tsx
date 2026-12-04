@@ -85,10 +85,11 @@ export default function StaffTable({
       if (query) {
         const matchesName = member.name.toLowerCase().includes(query);
         const matchesId = member.id.toLowerCase().includes(query);
+        const matchesAdminId = member.adminId.toLowerCase().includes(query);
         const matchesEmail = member.email.toLowerCase().includes(query);
         const matchesPhone = member.phone.toLowerCase().includes(query);
 
-        if (!matchesName && !matchesId && !matchesEmail && !matchesPhone) {
+        if (!matchesName && !matchesId && !matchesAdminId && !matchesEmail && !matchesPhone) {
           return false;
         }
       }
@@ -260,7 +261,7 @@ export default function StaffTable({
                   onClick={() => onViewStaff(member)}
                 >
                   <td className="px-6 py-4 whitespace-nowrap font-mono text-white/60">
-                    {member.id}
+                    {member.adminId}
                   </td>
 
                   <td className="px-6 py-4">

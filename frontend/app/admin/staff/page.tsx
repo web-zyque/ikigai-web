@@ -13,6 +13,7 @@ import { useToastStore } from "@/stores/toast-store";
 
 const mapStaff = (record: StaffRecord): StaffMember => ({
   id: record.id,
+  adminId: record.adminId,
   name: record.fullName,
   email: record.email,
   phone: record.phone ?? "",

@@ -8,6 +8,7 @@ export type StaffRole = (typeof STAFF_ROLES)[number] | string;
 
 export interface StaffMember {
   id: string;
+  adminId: string;
   name: string;
   email: string;
   phone: string;

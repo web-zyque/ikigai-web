@@ -81,7 +81,7 @@ export default function StaffDetailsModal({
                 {staff.name}
               </h2>
               <span className="font-mono text-xs text-white/50">
-                #{staff.id}
+                #{staff.adminId}
               </span>
             </div>
 
@@ -211,7 +211,7 @@ export default function StaffDetailsModal({
                 <div className="pt-3 sm:pt-0 pl-0 sm:pl-6">
                   <span className="text-xs text-white/40 block mb-1">Staff Identifier</span>
                   <span className="font-mono text-sm font-medium text-white/80">
-                    {staff.id}
+                    {staff.adminId}
                   </span>
                 </div>
               </div>
@@ -249,7 +249,7 @@ export default function StaffDetailsModal({
             onDelete(staff);
           }}
           title="Delete Staff Member"
-          description={`This action cannot be undone. Are you sure you want to permanently delete the profile for ${staff.name} (${staff.id})?`}
+          description={`This action cannot be undone. Are you sure you want to permanently delete the profile for ${staff.name} (${staff.adminId})?`}
           confirmText="Delete Permanently"
           variant="danger"
         />
