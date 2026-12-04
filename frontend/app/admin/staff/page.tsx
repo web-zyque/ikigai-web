@@ -45,15 +45,14 @@ export default function StaffPage() {
   const handleOpenAdd = () => { setStaffToEdit(null); setIsAddEditModalOpen(true); };
   const handleOpenEdit = (staff: StaffMember) => { setStaffToEdit(staff); setIsAddEditModalOpen(true); };
   const handleDeleteStaff = async (staff: StaffMember) => {
-    if (!window.confirm(`Delete ${staff.name}'s staff account?`)) return;
     try { await staffService.remove(staff.id); addToast("Staff account deleted."); await refresh(); setIsDetailsModalOpen(false); setSelectedStaff(null); }
-    catch (error) { addToast(error instanceof Error ? error.message : "Could not delete staff.", "error"); }
+    catch (error) { addToast("Could not delete staff.", "error"); }
   };
   const handleToggleStatus = async (staffId: string) => {
     const staff = staffList.find((member) => member.id === staffId);
     if (!staff) return;
     try { await staffService.update(staffId, { isActive: staff.status !== "Active" }); addToast("Staff status updated."); await refresh(); }
-    catch (error) { addToast(error instanceof Error ? error.message : "Could not update staff status.", "error"); }
+    catch (error) { addToast("Could not update staff status.", "error"); }
   };
   const handleSaveStaff = async (data: StaffFormData, staffId?: string) => {
     const payload = { fullName: data.name, email: data.email, phone: data.phone, role: "STAFF" as const, ...(data.password ? { password: data.password } : {}) };
