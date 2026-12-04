@@ -15,6 +15,7 @@ import {
   X,
   PanelLeftClose,
   PanelLeftOpen,
+  Gift
 } from "lucide-react";
 
 export interface AdminProfile {
@@ -43,7 +44,7 @@ const DEFAULT_NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/admin" },
   { label: "Categories", icon: ChartBarStacked, href: "/admin/categories" },
   { label: "Products", icon: Package, href: "/admin/products" },
-  { label: "Latest Drops & Deals", icon: Sparkles, href: "/admin/drops-deals" },
+  { label: "Offers", icon: Gift, href: "/admin/drops-deals" },
   { label: "Orders", icon: ShoppingCart, href: "/admin/orders" },
   { label: "Staff", icon: UserCheck, href: "/admin/staff" },
   { label: "Reports", icon: BarChart3, href: "/admin/reports" },

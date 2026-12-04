@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Menu, Plus, Trash2, Sparkles, TrendingUp, Flame } from "lucide-react";
+import { Menu, Plus, Trash2, TrendingUp, Flame, PackagePlus } from "lucide-react";
 import { useMobileMenu } from "@/contexts/admin-layout-context";
 import type { DropDealWithProduct, CreateDropDealDto } from "@/types/drops-deals.types";
 import type { ProductResponse } from "@/types/products.types";
@@ -14,13 +14,13 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 function getDealTypeConfig(dealType: string) {
   switch (dealType) {
     case "NEW_DROP":
-      return { icon: Sparkles, color: "emerald", label: "New Drop" };
+      return { icon: PackagePlus, color: "emerald", label: "New Drop" };
     case "BEST_SELLING":
       return { icon: TrendingUp, color: "blue", label: "Best Selling" };
     case "HOT_DEAL":
       return { icon: Flame, color: "red", label: "Hot Deal" };
     default:
-      return { icon: Sparkles, color: "emerald", label: "New Drop" };
+      return { icon: PackagePlus, color: "emerald", label: "New Drop" };
   }
 }
 
@@ -118,7 +118,7 @@ export default function DropsDealsPage() {
         <div className="space-y-3">
           {dropsList.length === 0 && (
             <div className="rounded-xl border border-white/5 bg-[#121212] p-12 text-center">
-              <Sparkles className="h-12 w-12 text-white/20 mx-auto mb-3" />
+              <PackagePlus className="h-12 w-12 text-white/20 mx-auto mb-3" />
               <p className="text-sm text-white/50">No drops or deals yet.</p>
               <p className="text-xs text-white/30 mt-1">
                 Click "Add Drop / Deal" to create your first featured item.
