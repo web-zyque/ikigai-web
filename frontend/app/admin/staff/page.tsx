@@ -56,8 +56,15 @@ export default function StaffPage() {
   };
   const handleSaveStaff = async (data: StaffFormData, staffId?: string) => {
     const payload = { fullName: data.name, email: data.email, phone: data.phone, role: "STAFF" as const, ...(data.password ? { password: data.password } : {}) };
-    if (staffId) await staffService.update(staffId, payload);
-    else await staffService.create(payload);
+    if (staffId) {
+      await staffService.update(staffId, payload);
+      // Update selectedStaff immediately if it's the one being edited
+      if (selectedStaff?.id === staffId) {
+        setSelectedStaff({ ...selectedStaff, name: data.name, email: data.email, phone: data.phone });
+      }
+    } else {
+      await staffService.create(payload);
+    }
     addToast(staffId ? "Staff member updated." : "Staff member created.");
     await refresh();
   };

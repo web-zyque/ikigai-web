@@ -73,7 +73,7 @@ export default function AddEditStaffModal({ isOpen, onClose, onSave, staffToEdit
     
     setBusy(true);
     try {
-      await onSave({
+      const formData: StaffFormData = {
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim(),
@@ -81,8 +81,14 @@ export default function AddEditStaffModal({ isOpen, onClose, onSave, staffToEdit
         role: "Staff",
         joinDate: staffToEdit?.joinDate ?? new Date().toISOString().slice(0, 10),
         status: staffToEdit?.status ?? "Active",
-        password: editing ? undefined : password,
-      });
+      };
+      
+      // Only include password for new staff
+      if (!editing) {
+        formData.password = password;
+      }
+      
+      await onSave(formData, staffToEdit?.id);
       setPassword("");
       onClose();
     } catch (e) {
