@@ -1,6 +1,32 @@
 import { ProductResponse } from '@/types/products.types';
-import { StoreProduct } from '@/data/storeCatalog';
 
+export interface StoreProduct {
+  id: string;
+  name: string;
+  price: string;
+  brand: string;
+  category: string;
+  categoryLabel?: string;
+  partType?: string;
+  imageUrl?: string;
+  image: string;
+  images?: string[];
+  mrpPrice?: string;
+  vehicleCompatibility?: any[];
+  description?: string;
+  material?: string;
+  warranty?: string;
+  warrantyType?: 'none' | 'lifetime' | 'custom';
+  warrantyDuration?: number;
+  warrantyUnit?: 'days' | 'weeks' | 'months' | 'years';
+  sizeType?: 'standard' | 'inch';
+  sizes?: any[];
+  stockQuantity?: number;
+  inStock?: boolean;
+  acceptCod?: boolean;
+  acceptUpi?: boolean;
+  features?: string[];
+}
 
 export function mapProductToStoreProduct(product: ProductResponse): StoreProduct {
   let mainImage: { imageUrl: string } | undefined;

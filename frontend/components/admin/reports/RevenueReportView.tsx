@@ -2,7 +2,14 @@
 
 import React from "react";
 import { CreditCard, QrCode, Building, Banknote } from "lucide-react";
-import { ReportDataset } from "@/data/mockReports";
+
+export interface ReportDataset {
+  salesTrends: { daily: any[]; monthly: any[] };
+  metrics: any;
+  bestSellers: any[];
+  ordersBreakdown: any[];
+  paymentBreakdown: any[];
+}
 
 export interface RevenueReportViewProps {
   data: ReportDataset;

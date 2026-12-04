@@ -1,7 +1,14 @@
 "use client";
 
 import { TrendingUp } from "lucide-react";
-import { ReportDataset } from "@/data/mockReports";
+
+export interface ReportDataset {
+  salesTrends: { daily: any[]; monthly: any[] };
+  metrics: any;
+  bestSellers: any[];
+  ordersBreakdown: any[];
+  paymentBreakdown: any[];
+}
 
 export interface InventoryReportViewProps {
   data: ReportDataset;

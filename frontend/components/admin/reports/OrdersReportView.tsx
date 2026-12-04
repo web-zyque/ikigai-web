@@ -1,6 +1,12 @@
 "use client";
 
-import { ReportDataset } from "@/data/mockReports";
+export interface ReportDataset {
+  salesTrends: { daily: any[]; monthly: any[] };
+  metrics: any;
+  bestSellers: any[];
+  ordersBreakdown: any[];
+  paymentBreakdown: any[];
+}
 
 export interface OrdersReportViewProps {
   data: ReportDataset;

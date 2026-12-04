@@ -1,10 +1,17 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { ReportDataset } from "@/data/mockReports";
 import { SalesTrendPoint } from "@/types/reports.types";
 
 export type SalesTimeframeType = "daily" | "weekly" | "monthly" | "yearly";
+
+export interface ReportDataset {
+  salesTrends: { daily: SalesTrendPoint[]; monthly: SalesTrendPoint[] };
+  metrics: { totalSales: number; totalOrders: number; avgOrderValue: number };
+  bestSellers: any[];
+  ordersBreakdown: any[];
+  paymentBreakdown: any[];
+}
 
 export interface SalesReportViewProps {
   data: ReportDataset;

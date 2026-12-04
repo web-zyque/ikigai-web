@@ -6,10 +6,23 @@ import { Inter } from "next/font/google";
 import { SlidersHorizontal, X, Search, Sparkles, RotateCcw, Loader2 } from "lucide-react";
 import FilterSidebar, { categoryGroups } from "@/components/store/FilterSidebar";
 import ProductCard from "@/components/store/ProductCard";
-import { detectSearchIntent, STORE_CATEGORIES, STORE_BRANDS } from "@/data/storeCatalog";
 import { useStoreProducts } from "@/hooks/use-store-products";
 import { mapProductsToStoreProducts } from "@/lib/product-mapper";
-import type { StoreProduct } from "@/data/storeCatalog";
+import type { StoreProduct } from "@/lib/product-mapper";
+
+// TODO: Connect to real API for catalog data
+const STORE_CATEGORIES: any[] = [];
+const STORE_BRANDS: any[] = [];
+
+function detectSearchIntent(query: string) {
+  return { 
+    type: "search",
+    categorySlug: undefined,
+    brandName: undefined,
+    categoryLabel: undefined,
+    matchedEntityName: undefined,
+  };
+}
 
 const inter = Inter({ subsets: ["latin"] });
 

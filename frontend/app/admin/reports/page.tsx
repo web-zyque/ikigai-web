@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import { Menu } from "lucide-react";
 import { useMobileMenu } from "@/contexts/admin-layout-context";
 import { ReportTab, DateFilterType } from "@/types/reports.types";
-import { MOCK_REPORTS_DATA } from "@/data/mockReports";
 import { exportToPdf } from "@/utils/exportPdf";
 import ReportsHeader from "@/components/admin/reports/ReportsHeader";
 import SalesReportView from "@/components/admin/reports/SalesReportView";
@@ -20,9 +19,15 @@ export default function ReportsPage() {
   const [customStartDate, setCustomStartDate] = useState("2026-10-01");
   const [customEndDate, setCustomEndDate] = useState("2026-10-11");
 
-  const reportData = MOCK_REPORTS_DATA[dateFilter] || MOCK_REPORTS_DATA.last7days;
+  // TODO: Connect to real API for reports data
+  const reportData: any = null;
 
   const handleExportPDF = () => {
+    if (!reportData) {
+      alert("Reports data is not available. Please configure the reports API.");
+      return;
+    }
+
     const timestamp = new Date().toISOString().split("T")[0];
     const dateRangeLabel =
       dateFilter === "today"
@@ -47,7 +52,7 @@ export default function ReportsPage() {
           "Sales Volume",
           "Avg Order Value",
         ];
-        const rows = points.map((p) => [
+        const rows = points.map((p: any) => [
           p.label,
           p.fullDate,
           p.orders,
@@ -90,7 +95,7 @@ export default function ReportsPage() {
           "Stock",
           "Status",
         ];
-        const rows = reportData.bestSellers.map((item) => [
+        const rows = reportData.bestSellers.map((item: any) => [
           item.sku,
           item.name,
           item.category,
@@ -132,7 +137,7 @@ export default function ReportsPage() {
           "Share (%)",
           "Gross Value",
         ];
-        const rows = reportData.ordersBreakdown.map((row) => [
+        const rows = reportData.ordersBreakdown.map((row: any) => [
           row.status,
           row.count,
           `${row.percentage}%`,
@@ -171,7 +176,7 @@ export default function ReportsPage() {
           "Collected Revenue",
           "Volume Share",
         ];
-        const rows = reportData.paymentBreakdown.map((row) => [
+        const rows = reportData.paymentBreakdown.map((row: any) => [
           row.method,
           row.transactions,
           `INR ${row.amount.toLocaleString("en-IN")}`,

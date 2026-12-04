@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Menu, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { useMobileMenu } from "@/contexts/admin-layout-context";
 import { AdminSettingsData } from "@/types/settings.types";
-import { DEFAULT_SETTINGS } from "@/data/mockSettings";
 
 import ShippingSettingsSection from "@/components/admin/settings/ShippingSettingsSection";
 import PaymentMethodsSection from "@/components/admin/settings/PaymentMethodsSection";
@@ -12,6 +11,36 @@ import SettingsActionButtons from "@/components/admin/settings/SettingsActionBut
 
 export default function SettingsPage() {
   const { setMobileOpen } = useMobileMenu();
+
+  // TODO: Load default settings from API
+  const DEFAULT_SETTINGS: AdminSettingsData = {
+    storeInfo: {
+      storeName: "Ikigai Customs",
+      logoUrl: "/images/logo.png",
+      phone: "+91 1234567890",
+      email: "info@ikigaicustoms.com",
+      address: "123 Main Street, City, State",
+    },
+    adminProfile: {
+      name: "Admin User",
+      email: "admin@ikigaicustoms.com",
+      phone: "+91 9876543210",
+      avatarUrl: "/images/avatar.png",
+    },
+    shipping: {
+      shippingCharge: 0,
+      freeShippingThreshold: 500,
+    },
+    payments: {
+      upiEnabled: true,
+      codEnabled: true,
+    },
+    notifications: {
+      newOrders: true,
+      lowStockAlerts: true,
+      cancelledOrders: true,
+    },
+  };
 
   const [settings, setSettings] =
     useState<AdminSettingsData>(DEFAULT_SETTINGS);
