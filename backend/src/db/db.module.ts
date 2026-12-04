@@ -27,7 +27,12 @@ class DbPoolLifecycle implements OnApplicationShutdown {
     {
       provide: DB_POOL,
       useFactory: () =>
-        new Pool({ connectionString: process.env.DATABASE_URL! }),
+        new Pool({ 
+          connectionString: process.env.DATABASE_URL!,
+          connectionTimeoutMillis: 10000, // 10 seconds
+          idleTimeoutMillis: 30000, // 30 seconds
+          max: 10, // Maximum pool size
+        }),
     },
     {
       provide: DB,
