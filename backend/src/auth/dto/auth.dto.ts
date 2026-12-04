@@ -56,7 +56,7 @@ export const CreateStaffSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
   email: z.string().trim().email().max(254),
   phone: staffPhoneSchema,
-  password: z.string().min(12).max(72).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/, 'Password must include uppercase, lowercase, a number, and a symbol'),
+  password: z.string().min(8).max(72).regex(/^(?=.*[a-zA-Z])(?=.*\d).+$/, 'Password must include at least one letter and one number'),
   role: z.literal('STAFF').default('STAFF'),
 });
 
