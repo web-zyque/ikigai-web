@@ -81,6 +81,16 @@ export default function SalesReportView({ data }: SalesReportViewProps) {
   const [timeframe, setTimeframe] = useState<SalesTimeframeType>("daily");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
+  if (!data || !data.metrics) {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-[20px] border border-white/5 bg-[#121212] overflow-hidden shadow-sm p-6">
+          <p className="text-white/60 text-center">Loading report data...</p>
+        </div>
+      </div>
+    );
+  }
+
   const points: SalesTrendPoint[] = useMemo(() => {
     const list = data?.salesTrends?.[timeframe as keyof typeof data.salesTrends];
     if (list && list.length >= 3) {

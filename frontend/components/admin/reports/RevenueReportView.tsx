@@ -16,6 +16,16 @@ export interface RevenueReportViewProps {
 }
 
 export default function RevenueReportView({ data }: RevenueReportViewProps) {
+  if (!data || !data.metrics) {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-[20px] border border-white/5 bg-[#121212] overflow-hidden shadow-sm p-6">
+          <p className="text-white/60 text-center">Loading report data...</p>
+        </div>
+      </div>
+    );
+  }
+
   const { totalRevenue, totalOrders, avgOrderValue } = data.metrics;
 
   const getMethodIcon = (method: string) => {
