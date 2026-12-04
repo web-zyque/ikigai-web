@@ -59,6 +59,7 @@ export function useCart() {
             productId: String(product.id),
             variantId: product.variantId,
             size: product.size,
+            color: product.color,
             quantity,
           });
           return true;
@@ -86,14 +87,15 @@ export function useCart() {
   );
 
   const removeFromCart = useCallback(
-    (id: string | number, variantId?: string, size?: string) => {
+    (id: string | number, variantId?: string, size?: string, color?: string) => {
       if (pendingGuestCart) return;
       if (user) {
         const itemIndex = cartItems.findIndex(
           (item) =>
             String(item.id) === String(id) &&
             (!variantId || item.variantId === variantId) &&
-            (!size || item.size === size),
+            (!size || item.size === size) &&
+            (!color || item.color === color),
         );
         const item = cartItems[itemIndex];
         const itemId = String(id);
@@ -120,7 +122,8 @@ export function useCart() {
               !(
                 String(cartItem.id) === itemId &&
                 (!variantId || cartItem.variantId === variantId) &&
-                (!size || cartItem.size === size)
+                (!size || cartItem.size === size) &&
+                (!color || cartItem.color === color)
               ),
           ),
         }));
@@ -144,7 +147,8 @@ export function useCart() {
                 (cartItem) =>
                   String(cartItem.id) === itemId &&
                   (!variantId || cartItem.variantId === variantId) &&
-                  (!size || cartItem.size === size),
+                  (!size || cartItem.size === size) &&
+                  (!color || cartItem.color === color),
               );
               if (alreadyRestored) return state;
               const restoredItems = [...state.cartItems];
@@ -168,21 +172,22 @@ export function useCart() {
       } else {
         // Guest: use local cart
         markAsGuestCart();
-        removeFromCartAction(id, variantId, size);
+        removeFromCartAction(id, variantId, size, color);
       }
     },
     [user, cartItems, queryClient, removeFromServerCart, removeFromCartAction, markAsGuestCart, pendingGuestCart, updatingItems]
   );
 
   const updateQuantity = useCallback(
-    (id: string | number, delta: number, variantId?: string, size?: string) => {
+    (id: string | number, delta: number, variantId?: string, size?: string, color?: string) => {
       if (pendingGuestCart) return;
       if (user) {
         const item = cartItems.find(
           (i) =>
             String(i.id) === String(id) &&
             (!variantId || i.variantId === variantId) &&
-            (!size || i.size === size)
+            (!size || i.size === size) &&
+            (!color || i.color === color)
         );
         if (!item) return;
 
@@ -192,7 +197,7 @@ export function useCart() {
         setError(null);
         setUpdatingItems((current) => [...current, String(id)]);
         // Reflect the change immediately; restore the previous value if the API fails.
-        updateQuantityAction(id, newQuantity - item.quantity, variantId, size);
+        updateQuantityAction(id, newQuantity - item.quantity, variantId, size, color);
         updateServerCartItem.mutate(
           {
             cartItemId: String(id),
@@ -203,7 +208,7 @@ export function useCart() {
               setUpdatingItems((current) => current.filter((itemId) => itemId !== String(id)));
             },
             onError: (error) => {
-              updateQuantityAction(id, item.quantity - newQuantity, variantId, size);
+              updateQuantityAction(id, item.quantity - newQuantity, variantId, size, color);
               setUpdatingItems((current) => current.filter((itemId) => itemId !== String(id)));
               setError("Could not update the cart. Please try again.");
               console.error("Failed to update cart item:", error);
@@ -213,7 +218,7 @@ export function useCart() {
       } else {
         // Guest: use local cart
         markAsGuestCart();
-        updateQuantityAction(id, delta, variantId, size);
+        updateQuantityAction(id, delta, variantId, size, color);
       }
     },
     [user, cartItems, updateServerCartItem, updateQuantityAction, updatingItems, markAsGuestCart, pendingGuestCart]

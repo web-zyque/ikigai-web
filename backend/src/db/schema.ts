@@ -220,10 +220,14 @@ export const cartItems = pgTable(
       onDelete: 'cascade',
     }),
     size: text('size'),
+    color: text('color'),
     quantity: integer('quantity').notNull().default(1),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
+  (table) => [
+    index('cart_items_cart_product_idx').on(table.cartId, table.productId),
+  ],
 );
 
 export const cartMergeRequests = pgTable(

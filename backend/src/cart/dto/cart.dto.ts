@@ -4,6 +4,7 @@ export const AddToCartSchema = z.object({
   productId: z.string().uuid('Invalid product ID'),
   variantId: z.string().uuid('Invalid variant ID').optional(),
   size: z.string().max(100).optional().nullable(),
+  color: z.string().max(100).optional().nullable(),
   quantity: z
     .number()
     .int()
@@ -27,6 +28,7 @@ export const MergeGuestCartSchema = z.object({
         productId: z.string().uuid('Invalid product ID'),
         variantId: z.string().uuid('Invalid variant ID').nullable().optional(),
         size: z.string().max(100).optional().nullable(),
+        color: z.string().max(100).optional().nullable(),
         quantity: z
           .number()
           .int()
@@ -46,6 +48,7 @@ export interface CartItemResponse {
   productId: string;
   variantId?: string | null;
   size?: string | null;
+  color?: string | null;
   quantity: number;
   createdAt: Date;
   updatedAt: Date;

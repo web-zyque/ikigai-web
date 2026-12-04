@@ -5,6 +5,7 @@ export interface CartItemResponse {
   productId: string;
   variantId?: string | null;
   size?: string | null;
+  color?: string | null;
   quantity: number;
   createdAt: Date;
   updatedAt: Date;
@@ -22,6 +23,7 @@ export interface AddToCartPayload {
   productId: string;
   variantId?: string;
   size?: string;
+  color?: string;
   quantity: number;
 }
 
@@ -35,6 +37,7 @@ export interface MergeGuestCartPayload {
     productId: string;
     variantId: string | null;
     size?: string | null;
+    color?: string | null;
     quantity: number;
   }[];
 }

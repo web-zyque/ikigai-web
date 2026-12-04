@@ -46,14 +46,15 @@ export interface PendingGuestCart {
     productId: string;
     variantId: string | null;
     size?: string | null;
+    color?: string | null;
     quantity: number;
   }[];
 }
 
 interface CartActions {
   addToCart: (product: AddToCartProduct, quantity?: number) => void;
-  removeFromCart: (id: string | number, variantId?: string, size?: string) => void;
-  updateQuantity: (id: string | number, delta: number, variantId?: string, size?: string) => void;
+  removeFromCart: (id: string | number, variantId?: string, size?: string, color?: string) => void;
+  updateQuantity: (id: string | number, delta: number, variantId?: string, size?: string, color?: string) => void;
   clearCart: () => void;
   setHydrated: (hydrated: boolean) => void;
   prepareGuestCartSync: () => PendingGuestCart | null;
@@ -70,29 +71,31 @@ interface CartActions {
 interface CartSelectors {
   getTotalItems: () => number;
   getSubtotal: () => number;
-  isInCart: (id: string | number, variantId?: string, size?: string) => boolean;
+  isInCart: (id: string | number, variantId?: string, size?: string, color?: string) => boolean;
 }
 
 type CartStore = CartState & CartActions & CartSelectors;
 
 // Helper function to generate a stable cart line key
-const getCartLineKey = (id: string | number, variantId?: string, size?: string): string => {
+const getCartLineKey = (id: string | number, variantId?: string, size?: string, color?: string): string => {
   const parts = [String(id)];
   if (variantId) parts.push(variantId);
   if (size) parts.push(size);
+  if (color) parts.push(color);
   return parts.join('-');
 };
 
-// Helper to find cart item by product ID and optional variant/size
+// Helper to find cart item by product ID and optional variant/size/color
 const findCartItem = (
   items: CartItem[],
   id: string | number,
   variantId?: string,
   size?: string,
+  color?: string,
 ): CartItem | undefined => {
   return items.find((item) => {
-    const itemKey = getCartLineKey(item.id, item.variantId, item.size);
-    const searchKey = getCartLineKey(id, variantId, size);
+    const itemKey = getCartLineKey(item.id, item.variantId, item.size, item.color);
+    const searchKey = getCartLineKey(id, variantId, size, color);
     return itemKey === searchKey;
   });
 };
@@ -142,7 +145,7 @@ export const useCartStore = create<CartStore>()(
         const validQuantity = validateQuantity(quantity);
         
         set((state) => {
-          const existing = findCartItem(state.cartItems, product.id, product.variantId, product.size);
+          const existing = findCartItem(state.cartItems, product.id, product.variantId, product.size, product.color);
           
           if (existing) {
             // Update existing item quantity
@@ -150,8 +153,8 @@ export const useCartStore = create<CartStore>()(
               cartSource: "guest",
               ownerUserId: null,
               cartItems: state.cartItems.map((item) => {
-                const itemKey = getCartLineKey(item.id, item.variantId, item.size);
-                const productKey = getCartLineKey(product.id, product.variantId, product.size);
+                const itemKey = getCartLineKey(item.id, item.variantId, item.size, item.color);
+                const productKey = getCartLineKey(product.id, product.variantId, product.size, product.color);
                 
                 if (itemKey === productKey) {
                   const newQuantity = validateQuantity(item.quantity + validQuantity);
@@ -185,23 +188,23 @@ export const useCartStore = create<CartStore>()(
         });
       },
 
-      removeFromCart: (id, variantId, size) => {
+      removeFromCart: (id, variantId, size, color) => {
         set((state) => ({
           cartSource: "guest",
           ownerUserId: null,
           cartItems: state.cartItems.filter((item) => {
-            const itemKey = getCartLineKey(item.id, item.variantId, item.size);
-            const removeKey = getCartLineKey(id, variantId, size);
+            const itemKey = getCartLineKey(item.id, item.variantId, item.size, item.color);
+            const removeKey = getCartLineKey(id, variantId, size, color);
             return itemKey !== removeKey;
           }),
         }));
       },
 
-      updateQuantity: (id, delta, variantId, size) => {
+      updateQuantity: (id, delta, variantId, size, color) => {
         set((state) => ({
           cartItems: state.cartItems.map((item) => {
-            const itemKey = getCartLineKey(item.id, item.variantId, item.size);
-            const updateKey = getCartLineKey(id, variantId, size);
+            const itemKey = getCartLineKey(item.id, item.variantId, item.size, item.color);
+            const updateKey = getCartLineKey(id, variantId, size, color);
             
             if (itemKey === updateKey) {
               const newQuantity = validateQuantity(item.quantity + delta);
@@ -231,6 +234,7 @@ export const useCartStore = create<CartStore>()(
             productId: String(item.id),
             variantId: item.variantId ?? null,
             size: item.size ?? null,
+            color: item.color ?? null,
             quantity: item.quantity,
           })),
         };
@@ -309,8 +313,8 @@ export const useCartStore = create<CartStore>()(
         );
       },
 
-      isInCart: (id, variantId, size) => {
-        return !!findCartItem(get().cartItems, id, variantId, size);
+      isInCart: (id, variantId, size, color) => {
+        return !!findCartItem(get().cartItems, id, variantId, size, color);
       },
     }),
     {
@@ -441,6 +445,6 @@ export const useCartActions = () => {
 
 export const useCartTotalItems = () => useCartStore((state) => state.getTotalItems());
 export const useCartSubtotal = () => useCartStore((state) => state.getSubtotal());
-export const useIsInCart = (id: string | number, variantId?: string, size?: string) =>
-  useCartStore((state) => state.isInCart(id, variantId, size));
+export const useIsInCart = (id: string | number, variantId?: string, size?: string, color?: string) =>
+  useCartStore((state) => state.isInCart(id, variantId, size, color));
 export const useCartHydrated = () => useCartStore((state) => state.isHydrated);
