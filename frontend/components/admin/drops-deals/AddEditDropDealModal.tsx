@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, ChevronDown, Search, Sparkles, TrendingUp, Flame } from "lucide-react";
+import { X, ChevronDown, Search, TrendingUp, Flame , PackagePlus, Zap} from "lucide-react";
 import type { DealType, CreateDropDealDto } from "@/types/drops-deals.types";
 import type { ProductResponse } from "@/types/products.types";
 
@@ -18,7 +18,7 @@ const DEAL_TYPES: Array<{ id: DealType; label: string; icon: React.ElementType; 
   {
     id: "NEW_DROP",
     label: "New Drop",
-    icon: Sparkles,
+    icon: PackagePlus,
     description: "Highlight new arrivals and fresh inventory",
     badge: "NEW",
     color: "emerald",
