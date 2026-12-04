@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { dropsDealsService } from "@/services/drops-deals.service";
+import { offersService } from "@/services/offers.service";
 import { Loader2 } from "lucide-react";
 
 const badgeColors: Record<string, string> = {
@@ -14,8 +14,8 @@ const badgeColors: Record<string, string> = {
 
 export default function OffersPage() {
     const { data: drops, isLoading } = useQuery({
-        queryKey: ["drops-deals-active"],
-        queryFn: dropsDealsService.listActive,
+        queryKey: ["offers-active"],
+        queryFn: offersService.listActive,
     });
 
     if (isLoading) {

@@ -1,7 +1,7 @@
 import api from "@/api/axios";
-import type { DropDealWithProduct, CreateDropDealDto, UpdateDropDealDto } from "@/types/drops-deals.types";
+import type { DropDealWithProduct, CreateDropDealDto, UpdateDropDealDto } from "@/types/offers.types";
 
-export const dropsDealsService = {
+export const offersService = {
   list: () => api.get<DropDealWithProduct[]>("/drops-deals").then((r) => r.data),
   
   listActive: () => api.get<DropDealWithProduct[]>("/drops-deals/active").then((r) => r.data),
@@ -14,3 +14,6 @@ export const dropsDealsService = {
   
   remove: (id: string) => api.delete(`/drops-deals/${id}`).then((r) => r.data),
 };
+
+// Legacy export for backward compatibility
+export const dropsDealsService = offersService;

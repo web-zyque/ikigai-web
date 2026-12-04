@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Menu, Plus, Trash2, TrendingUp, Flame, PackagePlus } from "lucide-react";
 import { useMobileMenu } from "@/contexts/admin-layout-context";
-import type { DropDealWithProduct, CreateDropDealDto } from "@/types/drops-deals.types";
+import type { DropDealWithProduct, CreateDropDealDto } from "@/types/offers.types";
 import type { ProductResponse } from "@/types/products.types";
-import { dropsDealsService } from "@/services/drops-deals.service";
+import { offersService } from "@/services/offers.service";
 import { productsApi } from "@/services/products.service";
 import { useToastStore } from "@/stores/toast-store";
-import AddEditDropDealModal from "@/components/admin/drops-deals/AddEditDropDealModal";
+import AddEditOfferModal from "@/components/admin/offers/AddEditOfferModal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 function getDealTypeConfig(dealType: string) {
@@ -24,7 +24,7 @@ function getDealTypeConfig(dealType: string) {
   }
 }
 
-export default function DropsDealsPage() {
+export default function OffersPage() {
   const { setMobileOpen } = useMobileMenu();
   const addToast = useToastStore((state) => state.addToast);
   const [dropsList, setDropsList] = useState<DropDealWithProduct[]>([]);
@@ -34,10 +34,10 @@ export default function DropsDealsPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const data = await dropsDealsService.list();
+      const data = await offersService.list();
       setDropsList(data);
     } catch (error) {
-      addToast("Could not load drops & deals.", "error");
+      addToast("Could not load offers.", "error");
     }
   }, [addToast]);
 
@@ -56,15 +56,15 @@ export default function DropsDealsPage() {
   }, [refresh, loadProducts]);
 
   const handleSave = async (data: CreateDropDealDto) => {
-    await dropsDealsService.create(data);
-    addToast("Drop/Deal created successfully.");
+    await offersService.create(data);
+    addToast("Offer created successfully.");
     await refresh();
   };
 
   const handleToggleActive = async (item: DropDealWithProduct) => {
     try {
-      await dropsDealsService.update(item.id, { isActive: !item.isActive });
-      addToast(`Drop/Deal ${!item.isActive ? "activated" : "deactivated"}.`);
+      await offersService.update(item.id, { isActive: !item.isActive });
+      addToast(`Offer ${!item.isActive ? "activated" : "deactivated"}.`);
       await refresh();
     } catch (error) {
       addToast("Could not update status.", "error");
@@ -74,12 +74,12 @@ export default function DropsDealsPage() {
   const handleDelete = async () => {
     if (!itemToDelete) return;
     try {
-      await dropsDealsService.remove(itemToDelete.id);
-      addToast("Drop/Deal deleted.");
+      await offersService.remove(itemToDelete.id);
+      addToast("Offer deleted.");
       setItemToDelete(null);
       await refresh();
     } catch (error) {
-      addToast("Could not delete drop/deal.", "error");
+      addToast("Could not delete offer.", "error");
     }
   };
 
@@ -98,7 +98,7 @@ export default function DropsDealsPage() {
               <Menu className="h-4 w-4" />
             </button>
             <div>
-              <h1 className="text-xl font-bold text-white">Latest Drops & Deals</h1>
+              <h1 className="text-xl font-bold text-white">Offers & Deals</h1>
               <p className="text-xs text-white/50 mt-0.5">
                 Curate featured products for the homepage and offers page
               </p>
@@ -110,7 +110,7 @@ export default function DropsDealsPage() {
             className="ml-auto inline-flex items-center gap-2 rounded-full bg-[#640C0C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#8b0d0d] transition-colors"
           >
             <Plus className="h-4 w-4" />
-            <span>Add Drop / Deal</span>
+            <span>Add Offer</span>
           </button>
         </div>
 
@@ -119,9 +119,9 @@ export default function DropsDealsPage() {
           {dropsList.length === 0 && (
             <div className="rounded-xl border border-white/5 bg-[#121212] p-12 text-center">
               <PackagePlus className="h-12 w-12 text-white/20 mx-auto mb-3" />
-              <p className="text-sm text-white/50">No drops or deals yet.</p>
+              <p className="text-sm text-white/50">No offers yet.</p>
               <p className="text-xs text-white/30 mt-1">
-                Click "Add Drop / Deal" to create your first featured item.
+                Click "Add Offer" to create your first featured item.
               </p>
             </div>
           )}
@@ -221,7 +221,7 @@ export default function DropsDealsPage() {
       </main>
 
       {/* Add Modal */}
-      <AddEditDropDealModal
+      <AddEditOfferModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         onSave={handleSave}
@@ -233,7 +233,7 @@ export default function DropsDealsPage() {
         isOpen={!!itemToDelete}
         onClose={() => setItemToDelete(null)}
         onConfirm={handleDelete}
-        title="Delete Drop / Deal"
+        title="Delete Offer"
         description={`Are you sure you want to remove "${itemToDelete?.headline}"? This action cannot be undone.`}
         confirmText="Delete"
         variant="danger"

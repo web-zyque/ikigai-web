@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { X, ChevronDown, Search, TrendingUp, Flame , PackagePlus, Zap} from "lucide-react";
-import type { DealType, CreateDropDealDto } from "@/types/drops-deals.types";
+import type { DealType, CreateDropDealDto } from "@/types/offers.types";
 import type { ProductResponse } from "@/types/products.types";
 
-export interface AddEditDropDealModalProps {
+export interface AddEditOfferModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: CreateDropDealDto) => Promise<void>;
@@ -78,12 +78,12 @@ function generateBadgeAndHeadline(dealType: DealType, productName: string, disco
   }
 }
 
-export default function AddEditDropDealModal({
+export default function AddEditOfferModal({
   isOpen,
   onClose,
   onSave,
   products,
-}: AddEditDropDealModalProps) {
+}: AddEditOfferModalProps) {
   const [step, setStep] = useState<Step>("type");
   const [dealType, setDealType] = useState<DealType | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null);
@@ -156,7 +156,7 @@ export default function AddEditDropDealModal({
       });
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to save drop/deal.");
+      setError(e instanceof Error ? e.message : "Failed to save offer.");
     } finally {
       setBusy(false);
     }
@@ -186,9 +186,9 @@ export default function AddEditDropDealModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/5 px-6 py-4 bg-[#0a0a0a]">
           <div>
-            <h2 className="text-lg font-bold">Add Drop / Deal</h2>
+            <h2 className="text-lg font-bold">Add Offer</h2>
             <p className="text-xs text-white/50 mt-0.5">
-              {step === "type" && "Step 1 of 3: Choose deal type"}
+              {step === "type" && "Step 1 of 3: Choose offer type"}
               {step === "product" && "Step 2 of 3: Select product"}
               {step === "preview" && "Step 3 of 3: Review and save"}
             </p>
@@ -209,7 +209,7 @@ export default function AddEditDropDealModal({
           {step === "type" && (
             <div className="space-y-3">
               <p className="text-sm text-white/70 mb-4">
-                Select the type of drop or deal you want to create:
+                Select the type of offer you want to create:
               </p>
               {DEAL_TYPES.map((type) => {
                 const Icon = type.icon;
@@ -503,7 +503,7 @@ export default function AddEditDropDealModal({
               onClick={handleSave}
               className="rounded-full bg-[#640C0C] px-5 py-2 text-xs font-semibold disabled:opacity-50 hover:bg-[#8b0d0d] transition-colors"
             >
-              {busy ? "Saving…" : "Save Drop / Deal"}
+              {busy ? "Saving…" : "Save Offer"}
             </button>
           )}
         </div>
