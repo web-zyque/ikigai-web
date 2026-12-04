@@ -88,6 +88,7 @@ export class CartService {
         productId: item.productId,
         variantId: item.variantId,
         size: item.size,
+        color: item.color,
         quantity: item.quantity,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
@@ -104,13 +105,14 @@ export class CartService {
     const cartId = await this.getOrCreateCart(userId);
     const aggregated = new Map<
       string,
-      { productId: string; variantId: string | null; size: string | null; quantity: number }
+      { productId: string; variantId: string | null; size: string | null; color: string | null; quantity: number }
     >();
 
     for (const item of dto.items) {
       const variantId = item.variantId ?? null;
       const size = item.size ?? null;
-      const key = `${item.productId}:${variantId ?? ''}:${size ?? ''}`;
+      const color = item.color ?? null;
+      const key = `${item.productId}:${variantId ?? ''}:${size ?? ''}:${color ?? ''}`;
       const existing = aggregated.get(key);
       const quantity = (existing?.quantity ?? 0) + item.quantity;
       if (quantity > 1000) {
@@ -118,12 +120,12 @@ export class CartService {
           'Total quantity would exceed maximum limit of 1000',
         );
       }
-      aggregated.set(key, { productId: item.productId, variantId, size, quantity });
+      aggregated.set(key, { productId: item.productId, variantId, size, color, quantity });
     }
 
     const lines = [...aggregated.values()].sort((a, b) =>
-      `${a.productId}:${a.variantId ?? ''}:${a.size ?? ''}`.localeCompare(
-        `${b.productId}:${b.variantId ?? ''}:${b.size ?? ''}`,
+      `${a.productId}:${a.variantId ?? ''}:${a.size ?? ''}:${a.color ?? ''}`.localeCompare(
+        `${b.productId}:${b.variantId ?? ''}:${b.size ?? ''}:${b.color ?? ''}`,
       ),
     );
     const payloadHash = createHash('sha256')
@@ -203,6 +205,9 @@ export class CartService {
                 line.size
                   ? eq(cartItems.size, line.size)
                   : isNull(cartItems.size),
+                line.color
+                  ? eq(cartItems.color, line.color)
+                  : isNull(cartItems.color),
               ),
             );
 
@@ -224,6 +229,7 @@ export class CartService {
               productId: line.productId,
               variantId: line.variantId,
               size: line.size || null,
+              color: line.color || null,
               quantity: line.quantity,
             });
           }
@@ -311,6 +317,9 @@ export class CartService {
             dto.size
               ? eq(cartItems.size, dto.size)
               : isNull(cartItems.size),
+            dto.color
+              ? eq(cartItems.color, dto.color)
+              : isNull(cartItems.color),
           ),
         );
       const newQuantity = (existingItem?.quantity ?? 0) + dto.quantity;
@@ -331,6 +340,7 @@ export class CartService {
           productId: dto.productId,
           variantId: dto.variantId,
           size: dto.size || null,
+          color: dto.color || null,
           quantity: dto.quantity,
         });
       }
