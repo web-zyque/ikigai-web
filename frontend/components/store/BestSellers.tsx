@@ -15,6 +15,7 @@ import { useStoreProducts } from "@/hooks/use-store-products";
 import { useCart } from "@/hooks/use-cart";
 import { mapProductsToStoreProducts } from "@/lib/product-mapper";
 import { saveBuyNowSelection } from "@/lib/buy-now-checkout";
+import ProductVariantModal from "./ProductVariantModal";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -133,95 +134,204 @@ function BestSellerCard({
 }: { 
   product: any; 
   addToCart: (p: any, qty?: number) => void;
-  addToast: (msg: string) => void;
+  addToast: (msg: string, type?: 'success' | 'error') => void;
 }) {
   const router = useRouter();
   const { data: user } = useMe();
   const { data: serverCart } = useServerCart({ enabled: !!user });
+  const { addToCartAndWait, isCartSyncPending } = useCart();
   const isInGuestCart = useIsInCart(product.id);
   const isInServerCart = serverCart?.items.some(
     (item) => String(item.productId) === String(product.id),
   ) ?? false;
   const isAdded = user ? isInServerCart : isInGuestCart;
   const [isPreparingCheckout, setIsPreparingCheckout] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const buyNowInFlight = useRef(false);
+  const addInFlight = useRef(false);
+
+  // Check if product has variants (sizes or colors)
+  const hasVariants = (product.sizes && product.sizes.length > 0) || !!product.color;
 
   const handleBuyNow = () => {
     if (buyNowInFlight.current || product.inStock === false) return;
-    if (product.sizes && product.sizes.length > 0) {
+    
+    // If product has variants, redirect to product page for Buy Now
+    if (hasVariants) {
       router.push(`/products/${product.id}`);
       return;
     }
+    
     buyNowInFlight.current = true;
     setIsPreparingCheckout(true);
     saveBuyNowSelection({ productId: String(product.id), variantId: null, quantity: 1 });
     router.push("/checkout");
   };
 
-  const handleAddToCart = () => {
-    if (product.sizes && product.sizes.length > 0) {
-      router.push(`/products/${product.id}`);
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    // If product has variants, open modal
+    if (hasVariants) {
+      setIsModalOpen(true);
       return;
     }
-    if (isAdded) return;
-    addToCart({
+
+    // Direct add for products without variants
+    if (isAdded || addInFlight.current || isCartSyncPending) return;
+    
+    if (!user) {
+      // Guest cart
+      addToCart({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.image,
+        acceptCod: product.acceptCod,
+        acceptUpi: product.acceptUpi,
+      }, 1);
+      addToast("Added to the cart successfully", "success");
+      return;
+    }
+    
+    // Authenticated cart
+    addInFlight.current = true;
+    setIsAdding(true);
+    void addToCartAndWait({
       id: product.id,
       name: product.name,
       price: product.price,
       image: product.image,
       acceptCod: product.acceptCod,
       acceptUpi: product.acceptUpi,
-    }, 1);
-    addToast("Added to the cart successfully");
+    }, 1).then((added) => {
+      addToast(
+        added ? "Added to the cart successfully" : "Could not add the item to your cart. Please try again.",
+        added ? "success" : "error",
+      );
+    }).finally(() => {
+      addInFlight.current = false;
+      setIsAdding(false);
+    });
+  };
+
+  const handleModalAddToCart = (options: {
+    variantId?: string;
+    size?: string;
+    color?: string;
+    quantity: number;
+  }) => {
+    if (addInFlight.current || isCartSyncPending) return;
+    
+    if (!user) {
+      // Guest cart
+      addToCart({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.image,
+        size: options.size,
+        color: options.color,
+        variantId: options.variantId,
+        acceptCod: product.acceptCod,
+        acceptUpi: product.acceptUpi,
+      }, options.quantity);
+      setIsModalOpen(false);
+      addToast("Added to the cart successfully", "success");
+      return;
+    }
+    
+    // Authenticated cart
+    addInFlight.current = true;
+    setIsAdding(true);
+    void addToCartAndWait({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.image,
+      size: options.size,
+      color: options.color,
+      variantId: options.variantId,
+      acceptCod: product.acceptCod,
+      acceptUpi: product.acceptUpi,
+    }, options.quantity).then((added) => {
+      if (added) {
+        setIsModalOpen(false);
+        addToast("Added to the cart successfully", "success");
+      } else {
+        addToast("Could not add the item to your cart. Please try again.", "error");
+      }
+    }).finally(() => {
+      addInFlight.current = false;
+      setIsAdding(false);
+    });
   };
 
   return (
-    <div
-      className={`group/card ${inter.className} snap-start shrink-0 w-[47vw] sm:w-[calc((100%-32px)/3.2)] lg:w-[calc((100%-64px)/5.2)] h-auto sm:h-[480px] flex flex-col rounded-[20px] bg-[#121212] border border-white/5 overflow-hidden hover:-translate-y-1 transition-transform duration-300`}
-    >
-      <Link href={`/products/${product.id}`} className="block relative w-full aspect-[3/4] bg-[#0a0a0a] shrink-0 p-4">
-        <Image
-          src={product.image}
-          alt={product.name}
-          fill
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-          className="object-contain mix-blend-screen p-4 group-hover/card:scale-110 transition-transform duration-500"
-        />
-      </Link>
-
-      <div className="flex flex-col p-4 grow-0 sm:grow">
-        {product.brand && (
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#992222] mb-0.5 truncate">
-            {product.brand}
-          </p>
-        )}
-        <Link href={`/products/${product.id}`}>
-          <h3 className="text-[13px] font-medium text-white line-clamp-2 h-[40px] mb-1 hover:text-[#992222] transition-colors">
-            {product.name}
-          </h3>
+    <>
+      <div
+        className={`group/card ${inter.className} snap-start shrink-0 w-[47vw] sm:w-[calc((100%-32px)/3.2)] lg:w-[calc((100%-64px)/5.2)] h-auto sm:h-[480px] flex flex-col rounded-[20px] bg-[#121212] border border-white/5 overflow-hidden hover:-translate-y-1 transition-transform duration-300`}
+      >
+        <Link href={`/products/${product.id}`} className="block relative w-full aspect-[3/4] bg-[#0a0a0a] shrink-0 p-4">
+          <Image
+            src={product.image}
+            alt={product.name}
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            className="object-contain mix-blend-screen p-4 group-hover/card:scale-110 transition-transform duration-500"
+          />
         </Link>
-        <p className="text-lg font-bold text-[#992222] mb-2">{product.price}</p>
 
-        <div className="mt-0 sm:mt-auto flex w-full gap-2 font-sans transition-all duration-300">
-          <button
-            type="button"
-            onClick={handleBuyNow}
-            disabled={isPreparingCheckout || product.inStock === false}
-            className="flex-1 text-center rounded-full bg-[#640C0C] py-2.5 text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isPreparingCheckout ? <Loader2 className="mx-auto h-4 w-4 animate-spin" aria-label="Preparing checkout" /> : "Buy Now"}
-          </button>
-          {!isAdded && (
-            <button
-              onClick={handleAddToCart}
-              aria-label="Add to cart"
-              className="grid h-10 w-14 shrink-0 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
-            >
-              <img src="/shopping-bag.svg" alt="cart" className="h-5 w-5 brightness-0 invert opacity-80" />
-            </button>
+        <div className="flex flex-col p-4 grow-0 sm:grow">
+          {product.brand && (
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#992222] mb-0.5 truncate">
+              {product.brand}
+            </p>
           )}
+          <Link href={`/products/${product.id}`}>
+            <h3 className="text-[13px] font-medium text-white line-clamp-2 h-[40px] mb-1 hover:text-[#992222] transition-colors">
+              {product.name}
+            </h3>
+          </Link>
+          <p className="text-lg font-bold text-[#992222] mb-2">{product.price}</p>
+
+          <div className="mt-0 sm:mt-auto flex w-full gap-2 font-sans transition-all duration-300">
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              disabled={isPreparingCheckout || product.inStock === false}
+              className="flex-1 text-center rounded-full bg-[#640C0C] py-2.5 text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isPreparingCheckout ? <Loader2 className="mx-auto h-4 w-4 animate-spin" aria-label="Preparing checkout" /> : "Buy Now"}
+            </button>
+            {!isAdded && (
+              <button
+                onClick={handleAddToCart}
+                disabled={isAdding || isCartSyncPending}
+                aria-label="Add to cart"
+                className="grid h-10 w-14 shrink-0 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isAdding ? (
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <img src="/shopping-bag.svg" alt="cart" className="h-5 w-5 brightness-0 invert opacity-80" />
+                )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+
+      {/* Variant Selection Modal */}
+      <ProductVariantModal
+        productId={product.id}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onAddToCart={handleModalAddToCart}
+        isLoading={isAdding}
+      />
+    </>
   );
 }

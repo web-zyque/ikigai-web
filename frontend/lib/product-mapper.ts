@@ -21,6 +21,7 @@ export interface StoreProduct {
   warrantyUnit?: 'days' | 'weeks' | 'months' | 'years';
   sizeType?: 'standard' | 'inch';
   sizes?: any[];
+  color?: string;
   stockQuantity?: number;
   inStock?: boolean;
   acceptCod?: boolean;
@@ -63,6 +64,7 @@ export function mapProductToStoreProduct(product: ProductResponse): StoreProduct
     warrantyUnit: product.warrantyUnit ?? undefined,
     sizeType: product.sizeType,
     sizes: product.sizes,
+    color: product.color,
     stockQuantity: product.stockQuantity,
     inStock: product.inventoryStatus !== "out_of_stock",
     acceptCod: product.acceptCod,
