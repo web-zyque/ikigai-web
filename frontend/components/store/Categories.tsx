@@ -140,7 +140,7 @@ export default function Categories() {
                 return (
                   <Link
                     key={category.id}
-                    href={`/products?category=${category.slug}`}
+                    href={`/products?category=${category.id}`}
                     className="group/category snap-start shrink-0 w-[45vw] sm:w-[calc((100%-32px)/4.2)] lg:w-[calc((100%-64px)/6.2)] flex flex-col items-center justify-center text-center transition-transform hover:-translate-y-2 duration-400"
                   >
                     <div className="relative mb-4 h-28 w-28 sm:h-32 sm:w-32 lg:h-36 lg:w-36 flex items-center justify-center">
