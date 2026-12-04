@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { Menu } from "lucide-react";
 import { useMobileMenu } from "@/contexts/admin-layout-context";
 import { ReportTab, DateFilterType } from "@/types/reports.types";
 import { exportToPdf } from "@/utils/exportPdf";
+import { useReports } from "@/hooks/use-reports";
 import ReportsHeader from "@/components/admin/reports/ReportsHeader";
 import SalesReportView from "@/components/admin/reports/SalesReportView";
 import InventoryReportView from "@/components/admin/reports/InventoryReportView";
@@ -19,12 +20,23 @@ export default function ReportsPage() {
   const [customStartDate, setCustomStartDate] = useState("2026-10-01");
   const [customEndDate, setCustomEndDate] = useState("2026-10-11");
 
-  // TODO: Connect to real API for reports data
-  const reportData: any = null;
+  // Fetch reports data from API
+  const reportsParams = useMemo(() => {
+    const params: any = { dateFilter };
+    
+    if (dateFilter === 'custom') {
+      params.startDate = customStartDate;
+      params.endDate = customEndDate;
+    }
+    
+    return params;
+  }, [dateFilter, customStartDate, customEndDate]);
+
+  const { data: reportData, isLoading, error } = useReports(reportsParams);
 
   const handleExportPDF = () => {
     if (!reportData) {
-      alert("Reports data is not available. Please configure the reports API.");
+      alert("Reports data is not available. Please wait for the data to load.");
       return;
     }
 
@@ -56,8 +68,8 @@ export default function ReportsPage() {
           p.label,
           p.fullDate,
           p.orders,
-          `INR ${p.sales.toLocaleString("en-IN")}`,
-          `INR ${(p.orders > 0 ? Math.round(p.sales / p.orders) : 0).toLocaleString("en-IN")}`,
+          `₹${p.sales.toLocaleString("en-IN")}`,
+          `₹${(p.orders > 0 ? Math.round(p.sales / p.orders) : 0).toLocaleString("en-IN")}`,
         ]);
 
         exportToPdf({
@@ -67,7 +79,7 @@ export default function ReportsPage() {
           metrics: [
             {
               label: "Total Gross Sales",
-              value: `INR ${reportData.metrics.totalSales.toLocaleString("en-IN")}`,
+              value: `₹${reportData.metrics.totalSales.toLocaleString("en-IN")}`,
             },
             {
               label: "Orders Placed",
@@ -75,7 +87,7 @@ export default function ReportsPage() {
             },
             {
               label: "Avg Order Value",
-              value: `INR ${reportData.metrics.avgOrderValue.toLocaleString("en-IN")}`,
+              value: `₹${reportData.metrics.avgOrderValue.toLocaleString("en-IN")}`,
             },
           ],
           headers,
@@ -100,7 +112,7 @@ export default function ReportsPage() {
           item.name,
           item.category,
           item.unitsSold,
-          `INR ${item.revenue.toLocaleString("en-IN")}`,
+          `₹${item.revenue.toLocaleString("en-IN")}`,
           item.stock,
           item.status,
         ]);
@@ -141,7 +153,7 @@ export default function ReportsPage() {
           row.status,
           row.count,
           `${row.percentage}%`,
-          `INR ${row.totalValue.toLocaleString("en-IN")}`,
+          `₹${row.totalValue.toLocaleString("en-IN")}`,
         ]);
 
         exportToPdf({
@@ -179,7 +191,7 @@ export default function ReportsPage() {
         const rows = reportData.paymentBreakdown.map((row: any) => [
           row.method,
           row.transactions,
-          `INR ${row.amount.toLocaleString("en-IN")}`,
+          `₹${row.amount.toLocaleString("en-IN")}`,
           `${row.percentage}%`,
         ]);
 
@@ -190,7 +202,7 @@ export default function ReportsPage() {
           metrics: [
             {
               label: "Total Gross Revenue",
-              value: `INR ${reportData.metrics.totalRevenue.toLocaleString("en-IN")}`,
+              value: `₹${reportData.metrics.totalRevenue.toLocaleString("en-IN")}`,
             },
             {
               label: "Paid Transactions",
@@ -198,7 +210,7 @@ export default function ReportsPage() {
             },
             {
               label: "Avg Transaction Size",
-              value: `INR ${reportData.metrics.avgOrderValue.toLocaleString("en-IN")}`,
+              value: `₹${reportData.metrics.avgOrderValue.toLocaleString("en-IN")}`,
             },
           ],
           headers,
@@ -241,13 +253,26 @@ export default function ReportsPage() {
           onExportPDF={handleExportPDF}
         />
 
-        {activeTab === "sales" && <SalesReportView data={reportData} />}
+        {isLoading && (
+          <div className="flex items-center justify-center py-20">
+            <div className="text-white/60">Loading reports data...</div>
+          </div>
+        )}
 
-        {activeTab === "inventory" && <InventoryReportView data={reportData} />}
+        {error && (
+          <div className="rounded-[20px] border border-red-500/20 bg-red-500/10 p-6">
+            <p className="text-red-400">Failed to load reports data. Please try again.</p>
+          </div>
+        )}
 
-        {activeTab === "orders" && <OrdersReportView data={reportData} />}
-
-        {activeTab === "revenue" && <RevenueReportView data={reportData} />}
+        {!isLoading && !error && reportData && (
+          <>
+            {activeTab === "sales" && <SalesReportView data={reportData} />}
+            {activeTab === "inventory" && <InventoryReportView data={reportData} />}
+            {activeTab === "orders" && <OrdersReportView data={reportData} />}
+            {activeTab === "revenue" && <RevenueReportView data={reportData} />}
+          </>
+        )}
       </main>
     </>
   );
