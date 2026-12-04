@@ -41,12 +41,13 @@ const DEAL_TYPES: Array<{ id: DealType; label: string; icon: React.ElementType; 
   },
 ];
 
-function calculateDiscount(price: string | number, salePrice?: string | number): number {
-  const priceNum = typeof price === 'string' ? parseFloat(price) : price;
-  const salePriceNum = salePrice ? (typeof salePrice === 'string' ? parseFloat(salePrice) : salePrice) : 0;
+function calculateDiscount(sellingPrice: string | number, mrpPrice?: string | number): number {
+  const sellingNum = typeof sellingPrice === 'string' ? parseFloat(sellingPrice) : sellingPrice;
+  const mrpNum = mrpPrice ? (typeof mrpPrice === 'string' ? parseFloat(mrpPrice) : mrpPrice) : 0;
   
-  if (!salePriceNum || salePriceNum >= priceNum) return 0;
-  const rawDiscount = ((priceNum - salePriceNum) / priceNum) * 100;
+  if (!mrpNum || mrpNum <= sellingNum) return 0;
+  // Calculate discount percentage from MRP to selling price
+  const rawDiscount = ((mrpNum - sellingNum) / mrpNum) * 100;
   // Round down to nearest 5%
   return Math.floor(rawDiscount / 5) * 5;
 }
@@ -88,6 +89,7 @@ export default function AddEditDropDealModal({
   const [selectedProduct, setSelectedProduct] = useState<ProductResponse | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showProductDropdown, setShowProductDropdown] = useState(false);
+  const [dropdownInputFocused, setDropdownInputFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -103,9 +105,26 @@ export default function AddEditDropDealModal({
       setSelectedProduct(null);
       setSearchQuery("");
       setShowProductDropdown(false);
+      setDropdownInputFocused(false);
       setError("");
     }
   }, [isOpen]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest('[data-dropdown-container]')) {
+        setShowProductDropdown(false);
+        setDropdownInputFocused(false);
+      }
+    };
+
+    if (showProductDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showProductDropdown]);
 
   if (!isOpen) return null;
 
@@ -185,7 +204,7 @@ export default function AddEditDropDealModal({
         </div>
 
         {/* Content */}
-        <div className="p-6 max-h-[70vh] overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div className="p-6 max-h-[70vh] overflow-y-auto [scrollbar-width:thin] [-ms-overflow-style:auto] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-track]:bg-transparent">
           {/* Step 1: Deal Type Selection */}
           {step === "type" && (
             <div className="space-y-3">
@@ -237,7 +256,7 @@ export default function AddEditDropDealModal({
 
           {/* Step 2: Product Selection */}
           {step === "product" && selectedTypeConfig && (
-            <div className="space-y-4">
+            <div className="space-y-4 pb-24">
               <div className="p-4 rounded-xl border border-white/10 bg-[#0a0a0a]">
                 <div className="flex items-center gap-3">
                   <div
@@ -277,9 +296,9 @@ export default function AddEditDropDealModal({
                 <label className="block text-sm font-medium text-white/70 mb-2">
                   Search and select product
                 </label>
-                <div className="relative">
+                <div className="relative" data-dropdown-container>
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40 pointer-events-none" />
                     <input
                       type="text"
                       value={searchQuery}
@@ -287,15 +306,28 @@ export default function AddEditDropDealModal({
                         setSearchQuery(e.target.value);
                         setShowProductDropdown(true);
                       }}
-                      onFocus={() => setShowProductDropdown(true)}
+                      onFocus={() => {
+                        setShowProductDropdown(true);
+                        setDropdownInputFocused(true);
+                      }}
+                      onBlur={() => setDropdownInputFocused(false)}
                       placeholder="Type product name..."
-                      className="w-full h-11 pl-10 pr-10 rounded-xl border border-white/10 bg-black text-sm text-white placeholder:text-white/40"
+                      className="w-full h-11 pl-10 pr-10 rounded-xl border border-white/10 bg-black text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/30 transition-colors"
                     />
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowProductDropdown(!showProductDropdown);
+                        setDropdownInputFocused(!showProductDropdown);
+                      }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40 hover:text-white/60 transition-colors"
+                    >
+                      <ChevronDown size={16} className={`transform transition-transform ${showProductDropdown ? 'rotate-180' : ''}`} />
+                    </button>
                   </div>
 
                   {showProductDropdown && filteredProducts.length > 0 && (
-                    <div className="absolute top-full left-0 right-0 mt-2 max-h-64 overflow-y-auto rounded-xl border border-white/10 bg-[#0a0a0a] shadow-2xl z-10 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                    <div className="absolute top-full left-0 right-0 mt-2 max-h-60 overflow-y-auto rounded-xl border border-white/10 bg-[#0a0a0a] shadow-2xl z-50 [scrollbar-width:thin] [-ms-overflow-style:auto] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/10 [&::-webkit-scrollbar-track]:bg-transparent">
                       {filteredProducts.map((product) => {
                         const productDiscount = calculateDiscount(product.sellingPrice, product.mrpPrice);
                         const sellingPrice = parseFloat(product.sellingPrice);
@@ -311,7 +343,7 @@ export default function AddEditDropDealModal({
                             <img
                               src={getMainImage(product)}
                               alt={product.name}
-                              className="w-12 h-12 rounded-lg object-cover bg-white/5"
+                              className="w-12 h-12 rounded-lg object-cover bg-white/5 flex-shrink-0"
                             />
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium text-white truncate">{product.name}</p>
