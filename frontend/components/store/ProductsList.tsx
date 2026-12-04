@@ -3,23 +3,14 @@
 import { useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Inter } from "next/font/google";
-import { SlidersHorizontal, X, Search, RotateCcw, Loader2 } from "lucide-react";
+import { SlidersHorizontal, X, RotateCcw, Loader2, Search } from "lucide-react";
 import FilterSidebar from "@/components/store/FilterSidebar";
 import ProductCard from "@/components/store/ProductCard";
+import SearchBar from "@/components/store/SearchBar";
 import { useStoreProducts } from "@/hooks/use-store-products";
 import { useCategories } from "@/hooks/use-categories";
 import { mapProductsToStoreProducts } from "@/lib/product-mapper";
 import type { StoreProduct } from "@/lib/product-mapper";
-
-function detectSearchIntent(query: string) {
-  return { 
-    type: "search",
-    categorySlug: undefined,
-    brandName: undefined,
-    categoryLabel: undefined,
-    matchedEntityName: undefined,
-  };
-}
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -41,16 +32,9 @@ export default function ProductsList({
   const currentSearch = searchParams.get("search") ?? searchParams.get("q") ?? initialSearch;
   const currentBrand = searchParams.get("brand") ?? initialBrand;
 
-  const [prevSearch, setPrevSearch] = useState(currentSearch);
-  const [searchInput, setSearchInput] = useState(currentSearch);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   const { data: categories } = useCategories(false);
-
-  if (currentSearch !== prevSearch) {
-    setPrevSearch(currentSearch);
-    setSearchInput(currentSearch);
-  }
 
   // Fetch all active products to get total count for "All Products"
   const { data: allProductsData } = useStoreProducts({
@@ -76,8 +60,6 @@ export default function ProductsList({
     
     return products;
   }, [apiData, currentBrand]);
-
-  const intent = useMemo(() => detectSearchIntent(currentSearch), [currentSearch]);
 
   const updateUrl = (updates: {
     category?: string | null;
@@ -105,21 +87,8 @@ export default function ProductsList({
     router.push(queryStr ? `/products?${queryStr}` : "/products");
   };
 
-  const handleInlineSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = searchInput.trim();
-    if (!trimmed) {
-      updateUrl({ search: null });
-      return;
-    }
-    const detected = detectSearchIntent(trimmed);
-    if (detected.type === "category" && detected.categorySlug) {
-      updateUrl({ category: detected.categorySlug, search: trimmed });
-    } else if (detected.type === "brand" && detected.brandName) {
-      updateUrl({ brand: detected.brandName, search: trimmed });
-    } else {
-      updateUrl({ search: trimmed });
-    }
+  const handleSearch = (query: string) => {
+    updateUrl({ search: query || null });
   };
 
   const activeCategoryLabel = useMemo(() => {
@@ -182,32 +151,11 @@ export default function ProductsList({
 
               {/* Top search & filter bar */}
               <div className="flex items-center gap-2.5">
-                <form
-                  onSubmit={handleInlineSearchSubmit}
-                  className="flex items-center w-full sm:w-64 rounded-full bg-white/10 px-3.5 py-2 border border-white/20 focus-within:border-white/40 focus-within:bg-white/15 transition-colors"
-                >
-                  <Search className="h-4 w-4 text-white/40 mr-2 shrink-0" />
-                  <input
-                    type="text"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Search parts, brands..."
-                    className="w-full bg-transparent text-xs text-white placeholder-white/40 outline-none"
-                  />
-                  {searchInput && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchInput("");
-                        updateUrl({ search: null });
-                      }}
-                      className="text-white/40 hover:text-white ml-1 shrink-0"
-                      aria-label="Clear input"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </form>
+                <SearchBar 
+                  initialValue={currentSearch}
+                  onSearch={handleSearch}
+                  className="w-full sm:w-64"
+                />
 
                 <button
                   onClick={() => setMobileFilterOpen(true)}
@@ -229,27 +177,12 @@ export default function ProductsList({
                     Search: <strong>&ldquo;{currentSearch}&rdquo;</strong>
                     <button
                       type="button"
-                      onClick={() => {
-                        setSearchInput("");
-                        updateUrl({ search: null });
-                      }}
+                      onClick={() => updateUrl({ search: null })}
                       className="ml-1 text-white/40 hover:text-white"
                       aria-label="Remove search filter"
                     >
                       <X className="h-3 w-3" />
                     </button>
-                  </span>
-                )}
-
-                {intent.type === "category" && currentSearch && (
-                  <span className="rounded-full bg-[#640C0C]/30 border border-[#640C0C]/50 px-2.5 py-0.5 text-[11px] text-red-200">
-                    🏷️ Category: {intent.categoryLabel || intent.matchedEntityName}
-                  </span>
-                )}
-
-                {intent.type === "brand" && currentSearch && (
-                  <span className="rounded-full bg-[#640C0C]/30 border border-[#640C0C]/50 px-2.5 py-0.5 text-[11px] text-red-200">
-                    🏢 Brand: {intent.brandName || intent.matchedEntityName}
                   </span>
                 )}
 
@@ -283,10 +216,7 @@ export default function ProductsList({
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setSearchInput("");
-                    updateUrl({ category: null, search: null, brand: null });
-                  }}
+                  onClick={() => updateUrl({ category: null, search: null, brand: null })}
                   className="flex items-center gap-1 text-xs text-[#e05252] hover:underline ml-2"
                 >
                   <RotateCcw className="h-3 w-3" />
@@ -330,17 +260,7 @@ export default function ProductsList({
                   <button
                     key={term}
                     type="button"
-                    onClick={() => {
-                      setSearchInput(term);
-                      const detected = detectSearchIntent(term);
-                      if (detected.type === "category" && detected.categorySlug) {
-                        updateUrl({ category: detected.categorySlug, search: term });
-                      } else if (detected.type === "brand" && detected.brandName) {
-                        updateUrl({ brand: detected.brandName, search: term });
-                      } else {
-                        updateUrl({ search: term });
-                      }
-                    }}
+                    onClick={() => updateUrl({ search: term })}
                     className="rounded-full bg-white/10 px-3.5 py-1.5 text-xs text-white/80 hover:bg-[#640C0C] hover:text-white transition-colors border border-white/15"
                   >
                     {term}
