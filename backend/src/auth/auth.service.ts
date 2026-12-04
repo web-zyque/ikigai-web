@@ -1,4 +1,4 @@
-import {
+﻿import {
   BadRequestException,
   ConflictException,
   Inject,
@@ -7,13 +7,13 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
-import { randomInt } from 'crypto';
+import { randomInt, randomBytes } from 'crypto';
 import { and, desc, eq } from 'drizzle-orm';
-import { NeonHttpDatabase } from 'drizzle-orm/neon-http';
+import { NeonDatabase } from 'drizzle-orm/neon-serverless';
 import { DB } from '../db/db.module';
 import * as schema from '../db/schema';
 import { admins, otps, users } from '../db/schema';
-import type { CreateAdminDto, SignupDto } from './dto/auth.dto';
+import type { CreateAdminDto, CreateStaffDto, SignupDto, UpdateAdminProfileDto, ChangePasswordDto, UpdateStaffDto } from './dto/auth.dto';
 
 const normalizePhone = (value: string) => {
   const cleaned = value.replace(/[\s()-]/g, '');
@@ -27,7 +27,7 @@ const E164 = /^\+[1-9]\d{9,14}$/;
 @Injectable()
 export class AuthService {
   constructor(
-    @Inject(DB) private db: NeonHttpDatabase<typeof schema>,
+    @Inject(DB) private db: NeonDatabase<typeof schema>,
     private jwt: JwtService,
   ) {}
 
@@ -165,16 +165,27 @@ export class AuthService {
         .select()
         .from(users)
         .where(eq(users.phone, normalizedPhone));
-      if (!user || !(await argon2.verify(user.passwordHash, password))) {
-        throw new UnauthorizedException('Invalid credentials');
+      if (user && (await argon2.verify(user.passwordHash, password))) {
+        return this.signToken(user.id, 'CUSTOMER');
       }
-      return this.signToken(user.id, 'CUSTOMER');
+
+      // If not found in users, check admins table (staff/admin)
+      const [admin] = await this.db
+        .select()
+        .from(admins)
+        .where(and(eq(admins.phone, normalizedPhone), eq(admins.isActive, true)));
+      if (admin && (await argon2.verify(admin.passwordHash, password))) {
+        return this.signToken(admin.id, admin.role);
+      }
+
+      // Neither user nor admin found, or password verification failed
+      throw new UnauthorizedException('Invalid credentials');
     } else {
 
       const [admin] = await this.db
         .select()
         .from(admins)
-        .where(and(eq(admins.adminId, identifier), eq(admins.isActive, true)));
+        .where(and(identifier.includes('@') ? eq(admins.email, identifier.trim().toLowerCase()) : eq(admins.adminId, identifier), eq(admins.isActive, true)));
       if (!admin || !(await argon2.verify(admin.passwordHash, password))) {
         throw new UnauthorizedException('Invalid credentials');
       }
@@ -247,6 +258,104 @@ export class AuthService {
     }
   }
 
+  async listStaff() {
+    return this.db.select({ id: admins.id, adminId: admins.adminId, fullName: admins.fullName, email: admins.email, phone: admins.phone, role: admins.role, isActive: admins.isActive, createdAt: admins.createdAt }).from(admins).where(eq(admins.role, 'STAFF')).orderBy(desc(admins.createdAt));
+  }
+
+  async createStaff(dto: CreateStaffDto) {
+    // Generate sequential zero-padded staff ID: 001, 002, 003, ...
+    // Get the count of existing staff to determine next ID
+    const existingStaff = await this.db
+      .select({ adminId: admins.adminId })
+      .from(admins)
+      .where(eq(admins.role, 'STAFF'))
+      .orderBy(desc(admins.createdAt));
+
+    // Extract numeric IDs from existing staff (filter those that are numeric/sequential)
+    const numericIds = existingStaff
+      .map((s) => {
+        const num = parseInt(s.adminId, 10);
+        return isNaN(num) ? 0 : num;
+      })
+      .filter((num) => num > 0);
+
+    // Get the next ID: max existing + 1, or 1 if no sequential IDs exist
+    const nextId = numericIds.length > 0 ? Math.max(...numericIds) + 1 : 1;
+    const adminId = String(nextId).padStart(3, '0'); // Format as 001, 002, 003, etc.
+
+    try {
+      const [admin] = await this.db.insert(admins).values({ adminId, fullName: dto.fullName, email: dto.email.toLowerCase(), phone: dto.phone, passwordHash: await argon2.hash(dto.password), role: 'STAFF' }).returning({ id: admins.id, adminId: admins.adminId, fullName: admins.fullName, email: admins.email, phone: admins.phone, role: admins.role, isActive: admins.isActive, createdAt: admins.createdAt });
+      return admin;
+    } catch (e: any) {
+      if (e?.code === '23505') throw new ConflictException(e.constraint?.includes('phone') ? 'Phone number already registered' : 'Email already registered');
+      throw e;
+    }
+  }
+
+  async updateStaff(id: string, dto: UpdateStaffDto) {
+    try {
+      const [updated] = await this.db.update(admins).set({ ...dto, email: dto.email?.toLowerCase(), updatedAt: new Date() }).where(and(eq(admins.id, id), eq(admins.role, 'STAFF'))).returning({ id: admins.id, adminId: admins.adminId, fullName: admins.fullName, email: admins.email, phone: admins.phone, role: admins.role, isActive: admins.isActive, createdAt: admins.createdAt });
+      if (!updated) throw new BadRequestException('Staff account not found');
+      return updated;
+    } catch (e: any) {
+      if (e?.code === '23505') throw new ConflictException(e.constraint?.includes('phone') ? 'Phone number already registered' : 'Email already registered');
+      throw e;
+    }
+  }
+
+  async deleteStaff(id: string) {
+    const [deleted] = await this.db.delete(admins).where(and(eq(admins.id, id), eq(admins.role, 'STAFF'))).returning({ id: admins.id });
+    if (!deleted) throw new BadRequestException('Staff account not found');
+    return { ok: true };
+  }
+
+
+  async updateAdminProfile(userId: string, dto: UpdateAdminProfileDto) {
+    const updates: Partial<typeof admins.$inferInsert> = {
+      updatedAt: new Date(),
+    };
+    if (dto.fullName !== undefined) updates.fullName = dto.fullName.trim();
+    if (dto.email !== undefined) updates.email = dto.email.toLowerCase();
+
+    const [updated] = await this.db
+      .update(admins)
+      .set(updates)
+      .where(eq(admins.id, userId))
+      .returning({
+        id: admins.id,
+        adminId: admins.adminId,
+        fullName: admins.fullName,
+        email: admins.email,
+        role: admins.role,
+        isActive: admins.isActive,
+        createdAt: admins.createdAt,
+      });
+
+    if (!updated) throw new UnauthorizedException();
+    return { ...updated, role: updated.role };
+  }
+
+  async changeAdminPassword(userId: string, dto: ChangePasswordDto) {
+    const [admin] = await this.db
+      .select({ passwordHash: admins.passwordHash })
+      .from(admins)
+      .where(eq(admins.id, userId));
+
+    if (!admin) throw new UnauthorizedException();
+
+    const valid = await argon2.verify(admin.passwordHash, dto.currentPassword);
+    if (!valid) throw new BadRequestException('Current password is incorrect');
+
+    await this.db
+      .update(admins)
+      .set({
+        passwordHash: await argon2.hash(dto.newPassword),
+        updatedAt: new Date(),
+      })
+      .where(eq(admins.id, userId));
+
+    return { ok: true };
+  }
   private signToken(userId: string, role: 'CUSTOMER' | 'ADMIN' | 'STAFF' = 'CUSTOMER') {
     return this.jwt.sign({ sub: userId, role });
   }

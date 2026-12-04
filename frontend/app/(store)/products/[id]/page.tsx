@@ -1,13 +1,20 @@
 "use client";
 
-import { use, useState, useMemo } from "react";
+import { use, useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, Truck, RotateCcw, ChevronRight, Plus, Minus, Share2 } from "lucide-react";
-import { useCart } from "@/context/CartContext";
-import { getStoreProductById, STORE_PRODUCTS } from "@/data/storeCatalog";
+import { ArrowLeft, Check, Truck, RotateCcw, ChevronRight, Plus, Minus, Share2, Loader2 } from "lucide-react";
+import { useIsInCart } from "@/stores/cart-store";
+import { useMe } from "@/hooks/auth/use-me";
+import { useServerCart } from "@/hooks/use-server-cart";
+import { useToastStore } from "@/stores/toast-store";
+import { useCart } from "@/hooks/use-cart";
+import { useStoreProduct, useStoreProducts } from "@/hooks/use-store-products";
+import { mapProductToStoreProduct, mapProductsToStoreProducts } from "@/lib/product-mapper";
 import ProductCard from "@/components/store/ProductCard";
+import { parseColorString, getColorInfo } from "@/lib/color-utils";
+import { saveBuyNowSelection } from "@/lib/buy-now-checkout";
 
 export interface ProductDetailItem {
   id: string | number;
@@ -18,23 +25,20 @@ export interface ProductDetailItem {
   images: string[];
   category: string;
   categoryLabel?: string;
-  brand: string;
-  description: string;
-  features: string[];
-  compatibility: string[];
+  brand?: string;
+  description?: string;
+  features?: string[];
+  compatibility?: string[];
   material?: string;
   warranty?: string;
-  inStock: boolean;
-  stockQuantity: number;
-  partType?: string;
+  warrantyType?: 'none' | 'lifetime' | 'custom';
+  sizeType?: 'standard' | 'inch';
+  sizes?: string[];
+  inStock?: boolean;
+  stockQuantity?: number;
+  acceptCod?: boolean;
+  acceptUpi?: boolean;
 }
-
-const colorVariants = [
-  { name: "Matte Black", hex: "#171717", isLight: false },
-  { name: "Gunmetal", hex: "#3f3f46", isLight: false },
-  { name: "Crimson Red", hex: "#640C0C", isLight: false },
-  { name: "Silver", hex: "#d4d4d8", isLight: true },
-];
 
 const tabs = [
   { id: "description", label: "Description" },
@@ -43,78 +47,160 @@ const tabs = [
   { id: "shipping", label: "Shipping & Return" },
 ] as const;
 
-const sizeVariants = ["15 inch", "16 inch", "17 inch", "18 inch", "19 inch"];
-
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
   const router = useRouter();
-  const { cartItems, addToCart } = useCart();
+  const { addToCart, isLoading: isAddingToCart } = useCart();
+  const { data: user } = useMe();
+  const { data: serverCart } = useServerCart({ enabled: !!user });
+  const addToast = useToastStore((state) => state.addToast);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [selectedColor, setSelectedColor] = useState("Matte Black");
-  const [selectedSize, setSelectedSize] = useState("18 inch");
   const [activeTab, setActiveTab] = useState<"description" | "features" | "compatibility" | "shipping">("description");
   const [quantity, setQuantity] = useState(1);
   const [copied, setCopied] = useState(false);
 
   const productId = resolvedParams.id;
 
-  // Retrieve the exact product details for the clicked product
+  const { data: apiProduct, isLoading, error } = useStoreProduct(productId);
+  
+  const { data: allProductsData } = useStoreProducts({ limit: 100 });
+
+  const productColors = useMemo(() => {
+    if (!apiProduct?.variants || apiProduct.variants.length === 0) {
+
+      if (!apiProduct?.color) return [];
+      const colorNames = parseColorString(apiProduct.color);
+      return colorNames.map(name => getColorInfo(name));
+    }
+    
+    return apiProduct.variants.map(variant => getColorInfo(variant.colorName));
+  }, [apiProduct]);
+
+  const [selectedColor, setSelectedColor] = useState("");
+  const [selectedVariantId, setSelectedVariantId] = useState("");
+  const [selectedSize, setSelectedSize] = useState("");
+  
+  useEffect(() => {
+    if (productColors.length > 0 && !selectedColor) {
+      setSelectedColor(productColors[0].name);
+      if (apiProduct?.variants && apiProduct.variants.length > 0) {
+        setSelectedVariantId(apiProduct.variants[0].id);
+      }
+    }
+  }, [productColors, apiProduct, selectedColor]);
+
+  useEffect(() => {
+    if (apiProduct?.sizes && apiProduct.sizes.length > 0 && !selectedSize) {
+      setSelectedSize(apiProduct.sizes[0]);
+    }
+  }, [apiProduct, selectedSize]);
+
+  const activeVariant = useMemo(() => {
+    if (!apiProduct?.variants || apiProduct.variants.length === 0) return null;
+    if (selectedVariantId) {
+      return apiProduct.variants.find((v) => v.id === selectedVariantId) || apiProduct.variants[0];
+    }
+    if (selectedColor) {
+      return (
+        apiProduct.variants.find(
+          (v) => v.colorName.toLowerCase() === selectedColor.toLowerCase()
+        ) || apiProduct.variants[0]
+      );
+    }
+    return apiProduct.variants[0];
+  }, [apiProduct, selectedVariantId, selectedColor]);
+
+  const variantImages = useMemo(() => {
+    if (!apiProduct) return [];
+    
+    if (activeVariant && activeVariant.images.length > 0) {
+      const main = activeVariant.images.find((img) => img.isMainImage);
+      const others = activeVariant.images.filter((img) => img !== main);
+      return main ? [main, ...others] : activeVariant.images;
+    }
+    
+    // Fallback to all product images
+    if (apiProduct.images && apiProduct.images.length > 0) {
+      const main = apiProduct.images.find((img) => img.isMainImage);
+      const others = apiProduct.images.filter((img) => img !== main);
+      return main ? [main, ...others] : apiProduct.images;
+    }
+    return [];
+  }, [apiProduct, activeVariant]);
+
   const product: ProductDetailItem | null = useMemo(() => {
-    const found = getStoreProductById(productId);
-    if (!found) return null;
+    if (!apiProduct) return null;
 
-    const rawImages = found.images?.length ? found.images : [found.image];
+    const storeProduct = mapProductToStoreProduct(apiProduct);
+    const imageUrls = variantImages.length > 0 
+      ? variantImages.map(img => img.imageUrl) 
+      : (apiProduct.images?.length ? apiProduct.images.map(img => img.imageUrl) : []);
+    const mainImageUrl = imageUrls[0] || storeProduct.image;
+    
     return {
-      id: found.id,
-      name: found.name,
-      price: found.price,
-      mrpPrice: found.mrpPrice,
-      image: found.image,
-      images: rawImages,
-      category: found.category,
-      categoryLabel: found.categoryLabel,
-      brand: found.brand,
-      description: found.description || "Premium automotive upgrade engineered for precision fitment and performance.",
-      features: found.features || [
-        "Direct OEM replacement fitment",
-        "Engineered for high stress and endurance",
-        "Backed by Ikigai quality assurance guarantee",
-      ],
-      compatibility: found.vehicleCompatibility?.length ? found.vehicleCompatibility : ["Universal fitment"],
-      material: found.material || "High-grade automotive alloy",
-      warranty: found.warranty || "1 Year Limited Warranty",
-      inStock: found.inStock ?? true,
-      stockQuantity: found.stockQuantity ?? 10,
-      partType: found.partType,
+      id: storeProduct.id,
+      name: storeProduct.name,
+      price: storeProduct.price,
+      mrpPrice: storeProduct.mrpPrice,
+      image: mainImageUrl,
+      images: imageUrls.length > 0 ? imageUrls : [mainImageUrl],
+      category: storeProduct.category,
+      categoryLabel: storeProduct.categoryLabel,
+      brand: storeProduct.brand,
+      description: storeProduct.description,
+      features: storeProduct.features,
+      compatibility: storeProduct.vehicleCompatibility,
+      material: storeProduct.material,
+      warranty: storeProduct.warranty,
+      warrantyType: storeProduct.warrantyType,
+      sizeType: storeProduct.sizeType,
+      sizes: storeProduct.sizes,
+      inStock: storeProduct.inStock,
+      stockQuantity: storeProduct.stockQuantity,
+      acceptCod: storeProduct.acceptCod,
+      acceptUpi: storeProduct.acceptUpi,
     };
-  }, [productId]);
+  }, [apiProduct, variantImages]);
 
-  const images = useMemo(() => {
-    if (product?.images && product.images.length > 0) return product.images;
-    if (product?.image) return [product.image];
-    return ["/images/category_brakes.jpg"];
-  }, [product]);
+  const images = useMemo(() => product?.images || [], [product]);
 
-  const isAdded = useMemo(() => {
-    if (!product) return false;
-    return cartItems.some((item) => String(item.id) === String(product.id));
-  }, [cartItems, product]);
+  const isInLocalCart = useIsInCart(product?.id || "", selectedVariantId, selectedSize);
+  const isInServerCart = serverCart?.items.some(
+    (item) =>
+      String(item.productId) === String(product?.id) &&
+      (item.variantId ?? "") === (selectedVariantId || "") &&
+      (item.size ?? "") === (selectedSize || ""),
+  );
+  const isAdded = user
+    ? (isInServerCart ?? isInLocalCart)
+    : isInLocalCart;
 
   const relatedProducts = useMemo(() => {
-    if (!product) return [];
+    if (!product || !allProductsData?.products) return [];
 
-    const sameCategory = STORE_PRODUCTS.filter(
+    const allStoreProducts = mapProductsToStoreProducts(allProductsData.products);
+    
+    const sameCategory = allStoreProducts.filter(
       (p) => String(p.id) !== String(product.id) && p.category === product.category
     );
     if (sameCategory.length >= 6) return sameCategory.slice(0, 6);
 
-    const otherProducts = STORE_PRODUCTS.filter(
+    const otherProducts = allStoreProducts.filter(
       (p) => String(p.id) !== String(product.id) && p.category !== product.category
     );
     return [...sameCategory, ...otherProducts].slice(0, 6);
-  }, [product]);
+  }, [product, allProductsData]);
 
-  if (!product) {
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6">
+        <Loader2 className="h-12 w-12 text-[#640C0C] animate-spin mb-4" />
+        <p className="text-neutral-400">Loading product details...</p>
+      </div>
+    );
+  }
+
+  if (error || !product) {
     return (
       <div className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6">
         <h1 className="text-2xl font-bold mb-4">Product Not Found</h1>
@@ -133,20 +219,34 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   }
 
   const handleAddToCart = () => {
-    for (let i = 0; i < quantity; i++) {
-      addToCart({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.image,
-        color: selectedColor,
-      });
+    if (isAdded) {
+      router.push("/cart");
+      return;
     }
+
+    // Add with quantity support, variant ID and size
+    addToCart({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.image,
+      color: selectedColor,
+      size: selectedSize || undefined,
+      variantId: selectedVariantId || undefined,
+      acceptCod: apiProduct?.acceptCod,
+      acceptUpi: apiProduct?.acceptUpi,
+    }, quantity);
+    addToast("Added to the cart successfully");
   };
 
   const handleBuyNow = () => {
-    handleAddToCart();
-    router.push("/cart");
+    saveBuyNowSelection({
+      productId: String(product.id),
+      variantId: selectedVariantId || null,
+      size: selectedSize || null,
+      quantity,
+    });
+    router.push("/checkout");
   };
 
   const handleShare = () => {
@@ -176,10 +276,10 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
           <div className="lg:col-span-7 flex flex-col gap-4">
             <div className="relative aspect-4/3 w-full rounded-[24px] bg-[#0a0a0a] border border-white/5 overflow-hidden flex items-center justify-center p-8 group">
               <Image
-                src={images[selectedImageIndex] || product.image}
+                src={images[selectedImageIndex]}
                 alt={product.name}
                 fill
-                priority
+                priority={selectedImageIndex === 0}
                 sizes="(max-width: 1024px) 100vw, 55vw"
                 className="object-contain mix-blend-screen p-8 transition-transform duration-500 group-hover:scale-105"
               />
@@ -208,6 +308,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                       src={img}
                       alt={`${product.name} view ${idx + 1}`}
                       fill
+                      priority={idx < 4}
                       sizes="80px"
                       className="object-contain mix-blend-screen p-2"
                     />
@@ -330,58 +431,91 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
             <p className="text-xs text-neutral-500 mb-6">(incl. of all taxes)</p>
 
+            {(product.acceptCod || product.acceptUpi) && (
+              <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="Accepted payment methods">
+                <span className="text-xs text-neutral-500">Payment options:</span>
+                {product.acceptCod && <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-neutral-200">Cash on Delivery</span>}
+                {product.acceptUpi && <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-neutral-200">UPI · Coming Soon</span>}
+              </div>
+            )}
+
             <p className="text-sm leading-relaxed text-neutral-300 mb-6">
               {product.description}
             </p>
 
-            <div className="flex items-center gap-3 mb-6">
-              <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                Colors
-              </span>
-              <div className="flex items-center gap-2.5">
-                {colorVariants.map((col) => (
-                  <button
-                    key={col.name}
-                    type="button"
-                    onClick={() => setSelectedColor(col.name)}
-                    className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full border transition-all flex items-center justify-center ${
-                      selectedColor === col.name
-                        ? "ring-2 ring-[#640C0C] ring-offset-2 ring-offset-black border-white scale-110"
-                        : "border-white/20 hover:scale-105"
-                    }`}
-                    style={{ backgroundColor: col.hex }}
-                    aria-label={col.name}
-                  >
-                    {selectedColor === col.name && (
-                      <Check className={`w-3 h-3 ${col.isLight ? "text-black" : "text-white"}`} />
-                    )}
-                  </button>
-                ))}
+            {productColors.length > 0 && (
+              <div className="flex items-center gap-3 mb-6">
+                <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                  Colors
+                </span>
+                <div className="flex items-center gap-2.5">
+                  {productColors.map((col) => {
+                    const isSelected = selectedColor
+                      ? selectedColor.toLowerCase() === col.name.toLowerCase()
+                      : activeVariant?.colorName.toLowerCase() === col.name.toLowerCase();
+                    return (
+                      <button
+                        key={col.name}
+                        type="button"
+                        onClick={() => {
+                          setSelectedColor(col.name);
+                          setSelectedImageIndex(0); // Reset to first image (Main image) when switching colors
+                          const matchedVariant = apiProduct?.variants?.find(
+                            (v) => v.colorName.toLowerCase() === col.name.toLowerCase()
+                          );
+                          if (matchedVariant) {
+                            setSelectedVariantId(matchedVariant.id);
+                          }
+                        }}
+                        className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full border transition-all flex items-center justify-center ${
+                          isSelected
+                            ? "ring-2 ring-[#640C0C] ring-offset-2 ring-offset-black border-white scale-110"
+                            : "border-white/20 hover:scale-105"
+                        }`}
+                        style={{ backgroundColor: col.hex }}
+                        aria-label={col.name}
+                        title={col.name}
+                      >
+                        {isSelected && (
+                          <Check className={`w-3 h-3 ${col.isLight ? "text-black" : "text-white"}`} />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-xs text-neutral-300 font-medium">({selectedColor || activeVariant?.colorName || ""})</span>
               </div>
-              <span className="text-xs text-neutral-300 font-medium">({selectedColor})</span>
-            </div>
+            )}
 
-            <div className="flex items-center gap-3 mb-6">
-              <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                Size
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                {sizeVariants.map((size) => (
-                  <button
-                    key={size}
-                    type="button"
-                    onClick={() => setSelectedSize(size)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-                      selectedSize === size
-                        ? "bg-[#640C0C] border-[#640C0C] text-white shadow-sm"
-                        : "bg-[#121212] border-white/10 text-neutral-300 hover:border-white/30 hover:text-white"
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))}
+            {apiProduct?.sizes && apiProduct.sizes.length > 0 && (
+              <div className="mb-6">
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                    {apiProduct.sizeType === "inch" ? "Sizes (Inches)" : "Sizes"}
+                  </span>
+                  <span className="text-xs text-neutral-300 font-medium">{selectedSize}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {apiProduct.sizes.map((sizeOption) => {
+                    const isSelected = selectedSize === sizeOption;
+                    return (
+                      <button
+                        key={sizeOption}
+                        type="button"
+                        onClick={() => setSelectedSize(sizeOption)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-white text-black border-white shadow-md ring-2 ring-white/20"
+                            : "bg-[#161616] text-white/80 border-white/10 hover:border-white/30 hover:text-white"
+                        }`}
+                      >
+                        {sizeOption}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="rounded-2xl bg-[#121212] border border-white/5 p-5 space-y-4">
               <h2 className="text-sm font-bold uppercase tracking-wider text-white">Specifications</h2>
@@ -402,12 +536,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
                   <dt className="text-neutral-500">Warranty</dt>
                   <dd className="text-white font-medium mt-0.5">{product.warranty}</dd>
                 </div>
-                {product.partType && (
-                  <div>
-                    <dt className="text-neutral-500">Part Type</dt>
-                    <dd className="text-white font-medium mt-0.5">{product.partType}</dd>
-                  </div>
-                )}
                 <div>
                   <dt className="text-neutral-500">Availability</dt>
                   <dd className={`font-medium mt-0.5 ${product.inStock ? "text-emerald-400" : "text-rose-400"}`}>
@@ -441,13 +569,14 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={handleAddToCart}
-                  className="flex-1 rounded-full border border-white/20 bg-white/10 py-3 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
+                  disabled={isAddingToCart}
+                  className="flex-1 rounded-full border border-white/20 bg-white/10 py-3 text-sm font-semibold text-white hover:bg-white/20 transition-colors disabled:opacity-60 cursor-pointer"
                 >
-                  {isAdded ? "Add Another to Cart" : "Add to Cart"}
+                  {isAdded ? "Go to Cart" : "Add to Cart"}
                 </button>
                 <button
                   onClick={handleBuyNow}
-                  className="flex-1 rounded-full bg-[#640C0C] py-3 text-sm font-semibold text-white hover:opacity-90 transition-opacity"
+                  className="flex-1 rounded-full bg-[#640C0C] py-3 text-sm font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
                 >
                   Buy Now
                 </button>

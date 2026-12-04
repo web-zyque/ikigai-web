@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { 
-  productsApi, 
-  categoriesApi, 
+import {
+  productsApi,
+  categoriesApi,
 } from '@/services/products.service';
 import { CreateProductRequest, GetProductsParams, ProductResponse } from '@/types/products.types';
 
@@ -13,6 +13,7 @@ export const useCreateProduct = () => {
     mutationFn: (data: CreateProductRequest) => productsApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['store-products'] });
       console.log('Product created successfully');
     },
     onError: (error: any) => {
@@ -44,7 +45,9 @@ export const useUpdateProduct = () => {
       productsApi.update(id, data),
     onSuccess: (updatedProduct: ProductResponse) => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['store-products'] });
       queryClient.setQueryData(['products', updatedProduct.id], updatedProduct);
+      queryClient.setQueryData(['store-products', updatedProduct.id], updatedProduct);
       console.log('Product updated successfully');
     },
     onError: (error: any) => {
@@ -61,7 +64,9 @@ export const useAddStock = () => {
       productsApi.addStock(id, quantity),
     onSuccess: (updatedProduct: ProductResponse) => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['store-products'] });
       queryClient.setQueryData(['products', updatedProduct.id], updatedProduct);
+      queryClient.setQueryData(['store-products', updatedProduct.id], updatedProduct);
       console.log('Stock added successfully');
     },
     onError: (error: any) => {
@@ -77,6 +82,7 @@ export const useDeleteProduct = () => {
     mutationFn: (id: string) => productsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['store-products'] });
       console.log('Product deleted successfully');
     },
     onError: (error: any) => {
@@ -85,10 +91,10 @@ export const useDeleteProduct = () => {
   });
 };
 
-export const useCategories = () => {
+export const useCategories = (params?: { includeArchived?: boolean }) => {
   return useQuery({
-    queryKey: ['categories'],
-    queryFn: () => categoriesApi.getAll(),
+    queryKey: ['categories', params?.includeArchived ? 'all' : 'active'],
+    queryFn: () => categoriesApi.getAll(params),
   });
 };
 
@@ -96,7 +102,7 @@ export const useCreateCategory = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: { name: string; description?: string }) =>
+    mutationFn: (data: { name: string; imageUrl: string }) =>
       categoriesApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] });
@@ -104,6 +110,67 @@ export const useCreateCategory = () => {
     },
     onError: (error: any) => {
       console.error('Failed to create category:', error);
+    },
+  });
+};
+
+export const useUpdateCategory = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: { name?: string; imageUrl?: string } }) =>
+      categoriesApi.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      console.log('Category updated successfully');
+    },
+    onError: (error: any) => {
+      console.error('Failed to update category:', error);
+    },
+  });
+};
+
+export const useArchiveCategory = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => categoriesApi.archive(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
+    onError: (error: any) => {
+      console.error('Failed to archive category:', error);
+    },
+  });
+};
+
+export const useRestoreCategory = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => categoriesApi.restore(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
+    onError: (error: any) => {
+      console.error('Failed to restore category:', error);
+    },
+  });
+};
+
+export const useDeleteCategory = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => categoriesApi.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+    },
+    onError: (error: any) => {
+      console.error('Failed to delete category:', error);
     },
   });
 };

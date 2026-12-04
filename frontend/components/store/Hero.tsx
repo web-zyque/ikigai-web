@@ -5,12 +5,19 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FaLinkedin, FaInstagram, FaFacebook } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
-import {
-  detectSearchIntent,
-  STORE_CATEGORIES,
-  STORE_BRANDS,
-  STORE_PRODUCTS,
-} from "@/data/storeCatalog";
+
+// TODO: Connect to real API for catalog data
+const STORE_CATEGORIES: any[] = [];
+const STORE_BRANDS: any[] = [];
+const STORE_PRODUCTS: any[] = [];
+
+function detectSearchIntent(query: string) {
+  return { 
+    type: "search",
+    categorySlug: undefined,
+    brandName: undefined,
+  };
+}
 
 const socials = [
   { name: "Instagram", icon: FaInstagram, href: "https://www.instagram.com/ikigai_car_accessories" },
@@ -64,7 +71,7 @@ export default function Hero() {
         (c) =>
           c.slug.includes(trimmedLower) ||
           c.label.toLowerCase().includes(trimmedLower) ||
-          c.keywords.some((k) => k.includes(trimmedLower))
+          c.keywords.some((k: any) => k.includes(trimmedLower))
       ).slice(0, 3)
     : [];
 
@@ -72,7 +79,7 @@ export default function Hero() {
     ? STORE_BRANDS.filter(
         (b) =>
           b.name.toLowerCase().includes(trimmedLower) ||
-          b.aliases.some((a) => a.includes(trimmedLower))
+          b.aliases.some((a: any) => a.includes(trimmedLower))
       ).slice(0, 3)
     : [];
 

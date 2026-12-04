@@ -6,6 +6,11 @@ import {
   Edit,
   Power,
   Trash2,
+  Copy,
+  Mail,
+  Phone,
+  Calendar,
+  Check,
 } from "lucide-react";
 import { StaffMember } from "@/types/staff.types";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -29,6 +34,8 @@ export default function StaffDetailsModal({
 }: StaffDetailsModalProps) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isStatusDialogOpen, setIsStatusDialogOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
+  const [localStatus, setLocalStatus] = useState<"Active" | "Inactive" | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -43,6 +50,11 @@ export default function StaffDetailsModal({
       };
     }
   }, [isOpen, onClose]);
+
+  // Sync local status with staff prop when it changes
+  useEffect(() => {
+    setLocalStatus(null);
+  }, [staff?.id]);
 
   if (!isOpen || !staff) return null;
 
@@ -60,7 +72,24 @@ export default function StaffDetailsModal({
     }
   };
 
-  const isStaffActive = staff.status === "Active";
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((word) => word[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const handleCopyId = async () => {
+    await navigator.clipboard.writeText(staff.adminId);
+    setCopiedId(true);
+    setTimeout(() => setCopiedId(false), 2000);
+  };
+
+  // Use optimistic local status if set, otherwise use current staff status
+  const isStaffActive = (localStatus ?? staff.status) === "Active";
+  const initials = getInitials(staff.name);
 
   return (
     <>
@@ -72,37 +101,80 @@ export default function StaffDetailsModal({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="relative flex flex-col w-full max-w-xl max-h-[90vh] bg-[#121212] text-white border border-white/10 rounded-[20px] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+          className="relative flex flex-col w-full max-w-2xl max-h-[90vh] bg-[#121212] text-white border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
         >
-          {/* Top Bar with Name, ID, and Close */}
-          <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-white/10 bg-[#0e0e0e]">
-            <div>
-              <h2 className="text-xl font-bold tracking-tight text-white leading-snug">
-                {staff.name}
-              </h2>
-              <span className="font-mono text-xs text-white/50">
-                #{staff.id}
-              </span>
-            </div>
+          {/* Header with Avatar and Profile Info */}
+          <div className="px-6 pt-6 pb-4 border-b border-white/10 bg-[#0a0a0a]">
+            <div className="flex items-start gap-4">
+              {/* Avatar Monogram */}
+              <div className="relative shrink-0">
+                <div className="h-14 w-14 rounded-full bg-gradient-to-br from-zinc-700 to-zinc-900 border border-white/20 flex items-center justify-center">
+                  <span className="text-sm font-bold text-white">{initials}</span>
+                </div>
+              </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close modal"
-              className="grid h-8 w-8 place-items-center rounded-lg bg-white/5 border border-white/10 text-white/70 hover:bg-[#640C0C] hover:text-white transition-colors cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
+              {/* Name and Badges */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h2 className="text-xl font-bold tracking-tight text-white leading-tight">
+                    {staff.name}
+                  </h2>
+
+                  {/* Status Badge */}
+                  <div
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                      isStaffActive
+                        ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                        : "bg-zinc-500/15 text-zinc-300 border border-zinc-500/30"
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isStaffActive ? "bg-emerald-400" : "bg-zinc-400"
+                      }`}
+                    />
+                    {localStatus ?? staff.status}
+                  </div>
+
+                  {/* ID Badge */}
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-medium bg-zinc-900/80 border border-white/15 text-white/80 group hover:bg-zinc-900 transition-colors cursor-pointer"
+                    onClick={handleCopyId}
+                    title="Click to copy">
+                    {staff.adminId}
+                    {copiedId ? (
+                      <Check className="h-3 w-3 text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3 w-3 text-white/40 group-hover:text-white/60 transition-colors" />
+                    )}
+                  </div>
+                </div>
+
+                {/* Staff Role */}
+                <div className="mt-2 text-xs text-white/50">
+                  Role: <span className="text-white/80 font-medium">{staff.role}</span>
+                </div>
+              </div>
+
+              {/* Close Button */}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close modal"
+                className="shrink-0 grid h-8 w-8 place-items-center rounded-lg bg-white/5 border border-white/10 text-white/60 hover:bg-[#640C0C] hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
-          {/* Action Buttons at the Top: Edit, Inactivate / Activate, Delete */}
-          <div className="px-6 py-3 border-b border-white/10 bg-[#121212] flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          {/* Action Buttons */}
+          <div className="px-6 py-3 border-b border-white/10 bg-[#0e0e0e] flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => {
                 onEdit(staff);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white text-black hover:bg-white/90 px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-sm"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white text-black hover:bg-white/90 px-4 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-sm h-9"
             >
               <Edit className="h-3.5 w-3.5" />
               <span>Edit Staff</span>
@@ -110,11 +182,14 @@ export default function StaffDetailsModal({
 
             <button
               type="button"
-              onClick={() => setIsStatusDialogOpen(true)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${isStaffActive
-                ? "border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300"
-                : "border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300"
-                }`}
+              onClick={() => {
+                setIsStatusDialogOpen(true);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap h-9 ${
+                isStaffActive
+                  ? "border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300"
+              }`}
             >
               <Power className="h-3.5 w-3.5" />
               <span>{isStaffActive ? "Deactivate" : "Activate"}</span>
@@ -124,7 +199,7 @@ export default function StaffDetailsModal({
               <button
                 type="button"
                 onClick={() => setIsDeleteDialogOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ml-auto"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 px-4 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ml-auto h-9"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Delete</span>
@@ -132,87 +207,88 @@ export default function StaffDetailsModal({
             )}
           </div>
 
-          {/* Scrollable Center Modal Body with Line-Separated Design */}
-          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            {/* Top Metric Bar with Line Separation */}
-            <div className="pt-3 pb-5 border-y border-white/10">
-              <div className="grid grid-cols-2 divide-x divide-white/10">
-                <div className="flex flex-col justify-between pr-4 sm:pr-6">
-                  <span className="text-xs font-medium text-white/50">Role &amp; Position</span>
-                  <div className="mt-2">
-                    <span className="text-lg sm:text-xl font-bold tracking-tight text-white">
-                      {staff.role}
-                    </span>
+          {/* Content Area */}
+          <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            {/* Contact Information Card */}
+            <div className="bg-zinc-900/60 border border-white/10 rounded-xl p-4 space-y-3">
+              <h3 className="text-xs uppercase tracking-wider font-semibold text-zinc-400">
+                Contact Information
+              </h3>
+              <div className="space-y-3">
+                {/* Email */}
+                <div className="flex items-start gap-3 group">
+                  <Mail className="h-4 w-4 text-zinc-500 mt-0.5 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-zinc-500 mb-0.5">Email Address</p>
+                    <p className="text-sm font-medium text-white/90 break-all font-mono">
+                      {staff.email}
+                    </p>
                   </div>
-                  <span className="mt-2 text-xs text-white/40">Department assignment</span>
+                  <button
+                    onClick={() => navigator.clipboard.writeText(staff.email)}
+                    className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 hover:bg-white/10 rounded-md"
+                    title="Copy email"
+                  >
+                    <Copy className="h-3.5 w-3.5 text-white/50" />
+                  </button>
                 </div>
 
-                <div className="flex flex-col justify-between pl-4 sm:pl-6">
-                  <span className="text-xs font-medium text-white/50">Account Status</span>
-                  <div className="mt-2 flex items-center gap-2">
-                    <span
-                      className={`h-2.5 w-2.5 rounded-full ${isStaffActive ? "bg-emerald-400" : "bg-white/40"
-                        }`}
-                    />
-                    <span
-                      className={`text-lg sm:text-xl font-bold tracking-tight ${isStaffActive ? "text-emerald-400" : "text-white/40"
-                        }`}
+                {/* Phone */}
+                <div className="flex items-start gap-3 group">
+                  <Phone className="h-4 w-4 text-zinc-500 mt-0.5 shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-zinc-500 mb-0.5">Phone Number</p>
+                    <p className="text-sm font-medium text-white/90 font-mono">
+                      {staff.phone}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => navigator.clipboard.writeText(staff.phone)}
+                    className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 hover:bg-white/10 rounded-md"
+                    title="Copy phone"
+                  >
+                    <Copy className="h-3.5 w-3.5 text-white/50" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Account & Access Card */}
+            <div className="bg-zinc-900/60 border border-white/10 rounded-xl p-4 space-y-3">
+              <h3 className="text-xs uppercase tracking-wider font-semibold text-zinc-400">
+                Account & Access
+              </h3>
+              <div className="grid grid-cols-2 gap-4">
+                {/* Join Date */}
+                <div>
+                  <p className="text-xs text-zinc-500 mb-2">Join Date</p>
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4 text-zinc-600" />
+                    <p className="text-sm font-medium text-white/90">
+                      {formatJoinDate(staff.joinDate)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Staff Identifier */}
+                <div>
+                  <p className="text-xs text-zinc-500 mb-2">Staff ID</p>
+                  <div className="flex items-center gap-2 group">
+                    <p className="text-sm font-mono font-medium text-white/90">
+                      {staff.adminId}
+                    </p>
+                    <button
+                      onClick={handleCopyId}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-white/10 rounded-md"
+                      title="Copy ID"
                     >
-                      {staff.status}
-                    </span>
+                      {copiedId ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5 text-white/40 hover:text-white/60" />
+                      )}
+                    </button>
                   </div>
-                  <span className="mt-2 text-xs text-white/40">Portal access state</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Line-Separated Contact Information */}
-            <div className="pt-3 pb-5 border-b border-white/10 space-y-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-white/50 block">
-                Contact Details
-              </span>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10 gap-y-4 sm:gap-y-0">
-                <div className="pr-0 sm:pr-6">
-                  <span className="text-xs text-white/40 block mb-1">Email Address</span>
-                  <span className="text-sm font-medium text-white/90 break-all font-mono">
-                    {staff.email}
-                  </span>
-                </div>
-
-                <div className="pt-3 sm:pt-0 pl-0 sm:pl-6">
-                  <span className="text-xs text-white/40 block mb-1">Phone Number</span>
-                  <span className="text-sm font-medium font-mono text-white/90">
-                    {staff.phone}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Line-Separated Address Information */}
-            <div className="pt-3 pb-5 border-b border-white/10 space-y-1.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-white/50 block">
-                Address
-              </span>
-              <p className="text-sm text-white/80 leading-relaxed">
-                {staff.address || "No address provided"}
-              </p>
-            </div>
-
-            {/* Line-Separated Dates Section */}
-            <div className="pt-3 pb-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10 gap-y-3 sm:gap-y-0">
-                <div className="pr-0 sm:pr-6">
-                  <span className="text-xs text-white/40 block mb-1">Join Date</span>
-                  <span className="font-mono text-sm font-medium text-white/80">
-                    {formatJoinDate(staff.joinDate)}
-                  </span>
-                </div>
-                <div className="pt-3 sm:pt-0 pl-0 sm:pl-6">
-                  <span className="text-xs text-white/40 block mb-1">Staff Identifier</span>
-                  <span className="font-mono text-sm font-medium text-white/80">
-                    {staff.id}
-                  </span>
                 </div>
               </div>
             </div>
@@ -225,15 +301,18 @@ export default function StaffDetailsModal({
         isOpen={isStatusDialogOpen}
         onClose={() => setIsStatusDialogOpen(false)}
         onConfirm={() => {
+          setLocalStatus(isStaffActive ? "Inactive" : "Active");
           setIsStatusDialogOpen(false);
           onToggleStatus(staff.id);
         }}
         title={`${isStaffActive ? "Deactivate" : "Activate"} Staff Member`}
-        description={`Are you sure you want to mark ${staff.name} as ${isStaffActive ? "Inactive" : "Active"
-          }? ${isStaffActive
+        description={`Are you sure you want to mark ${staff.name} as ${
+          isStaffActive ? "Inactive" : "Active"
+        }? ${
+          isStaffActive
             ? "They will no longer be able to log in to the administrative portal."
             : "Their system credentials and access will be re-enabled."
-          }`}
+        }`}
         confirmText={isStaffActive ? "Deactivate Staff" : "Activate Staff"}
         variant={isStaffActive ? "warning" : "info"}
       />
@@ -249,7 +328,7 @@ export default function StaffDetailsModal({
             onDelete(staff);
           }}
           title="Delete Staff Member"
-          description={`This action cannot be undone. Are you sure you want to permanently delete the profile for ${staff.name} (${staff.id})?`}
+          description={`This action cannot be undone. Are you sure you want to permanently delete the profile for ${staff.name} (${staff.adminId})?`}
           confirmText="Delete Permanently"
           variant="danger"
         />

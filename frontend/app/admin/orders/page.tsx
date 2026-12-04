@@ -1,176 +1,132 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Order, OrderStatus } from "@/types/orders.types";
 import { Menu } from "lucide-react";
-import { INITIAL_MOCK_ORDERS } from "@/data/mockOrders";
-import { useMobileMenu } from "@/app/admin/layout";
+import { useMobileMenu } from "@/contexts/admin-layout-context";
+import {
+  useAdminOrderAction,
+  useAdminOrderStats,
+  useAdminOrders,
+} from "@/hooks/use-orders";
+import type { OrderStatusValue, OrderRecord } from "@/services/orders.service";
+import { useToastStore } from "@/stores/toast-store";
 import OrderSummaryCards, { OrderCounts } from "@/components/admin/orders/OrderSummaryCards";
 import OrdersTable from "@/components/admin/orders/OrdersTable";
 import OrderDetailsModal from "@/components/admin/orders/OrderDetailsModal";
 
-
 export default function OrderDashboardPage() {
   const { setMobileOpen } = useMobileMenu();
-
-  // Orders State (initialized with realistic automotive parts orders)
-  const [ordersList, setOrdersList] = useState<Order[]>(INITIAL_MOCK_ORDERS);
-
-  // Selected order for the Order Details Modal
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
-
-  // Status Filter (linked with Summary Cards and Orders Table)
-  const [statusFilter, setStatusFilter] = useState<"All" | OrderStatus>("All");
-
-  // Summary counts computed in real-time
-  const counts: OrderCounts = useMemo(() => {
-    return {
-      total: ordersList.length,
-      pending: ordersList.filter((o) => o.orderStatus === "Pending").length,
-      processing: ordersList.filter((o) => o.orderStatus === "Processing").length,
-      completed: ordersList.filter((o) => o.orderStatus === "Delivered").length,
-      cancelled: ordersList.filter((o) => o.orderStatus === "Cancelled").length,
-    };
-  }, [ordersList]);
-
-  // Open Order Details
-  const handleViewOrder = (order: Order) => {
-    console.log("handleViewOrder called with order:", order.id);
-    setSelectedOrder(order);
-    setIsDetailsModalOpen(true);
-  };
-
-  // Close Order Details
-  const handleCloseModal = () => {
-    setIsDetailsModalOpen(false);
-    setSelectedOrder(null);
-  };
-
-  // Update Order Status
-  const handleUpdateStatus = (orderId: string, newStatus: OrderStatus) => {
-    setOrdersList((prev) =>
-      prev.map((order) =>
-        order.id === orderId ? { ...order, orderStatus: newStatus } : order
-      )
-    );
-
-    // Keep selected order in modal synchronized
-    if (selectedOrder && selectedOrder.id === orderId) {
-      setSelectedOrder((prev) =>
-        prev ? { ...prev, orderStatus: newStatus } : null
-      );
-    }
-  };
-
-  // Cancel Order
-  const handleCancelOrder = (orderId: string) => {
-    setOrdersList((prev) =>
-      prev.map((order) =>
-        order.id === orderId
-          ? {
-            ...order,
-            orderStatus: "Cancelled",
-            paymentStatus:
-              order.paymentStatus === "Pending"
-                ? "Failed"
-                : order.paymentStatus,
-          }
-          : order
-      )
-    );
-
-    // Keep selected order in modal synchronized
-    if (selectedOrder && selectedOrder.id === orderId) {
-      setSelectedOrder((prev) =>
-        prev
-          ? {
-            ...prev,
-            orderStatus: "Cancelled",
-            paymentStatus:
-              prev.paymentStatus === "Pending"
-                ? "Failed"
-                : prev.paymentStatus,
-          }
-          : null
-      );
-    }
-  };
-
-  // Search Query State (synchronized with header search box)
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("All");
+  const [paymentFilter, setPaymentFilter] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Date Range Filtering State
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const addToast = useToastStore((state) => state.addToast);
 
-  const handleDateChange = (start: string, end: string) => {
-    setStartDate(start);
-    setEndDate(end);
+  const { data: ordersData, isLoading, refetch } = useAdminOrders({
+    limit: 100,
+  });
+
+  const stats = useAdminOrderStats();
+  const action = useAdminOrderAction();
+
+  const orders: OrderRecord[] = useMemo(() => ordersData?.orders ?? [], [ordersData]);
+
+  const selectedOrder = useMemo(() => {
+    if (!selectedOrderId) return null;
+    return orders.find((o) => o.id === selectedOrderId) || null;
+  }, [selectedOrderId, orders]);
+
+  const counts: OrderCounts = useMemo(() => {
+    return {
+      total: stats.data?.total ?? orders.length,
+      confirmed:
+        stats.data?.confirmed ??
+        orders.filter((o) => o.orderStatus === "CONFIRMED").length,
+      pending:
+        stats.data?.pending ??
+        orders.filter((o) => o.orderStatus === "PENDING").length,
+      cancelled:
+        stats.data?.cancelled ??
+        orders.filter((o) => o.orderStatus === "CANCELLED").length,
+    };
+  }, [stats.data, orders]);
+
+  const handleStatusCardClick = (status: string) => {
+    setStatusFilter(status);
   };
 
-  // Filter orders by date range if specified
-  const dateFilteredOrders = useMemo(() => {
-    if (!startDate && !endDate) return ordersList;
+  const handleUpdateStatus = async (orderId: string, newStatus: OrderStatusValue) => {
+    try {
+      await action.mutateAsync({
+        type: "status",
+        id: orderId,
+        status: newStatus,
+      });
+      addToast(`Order status updated to ${newStatus}.`, "success");
+      refetch();
+    } catch (err) {
+      addToast(
+        err instanceof Error ? err.message : "Failed to update order status.",
+        "error"
+      );
+    }
+  };
 
-    return ordersList.filter((order) => {
-      const orderDate = new Date(order.createdAt).toISOString().split("T")[0];
-      if (startDate && endDate) {
-        return orderDate >= startDate && orderDate <= endDate;
-      }
-      if (startDate) {
-        return orderDate >= startDate;
-      }
-      if (endDate) {
-        return orderDate <= endDate;
-      }
-      return true;
-    });
-  }, [ordersList, startDate, endDate]);
+  if (isLoading) {
+    return (
+      <main className="flex-1 px-4 lg:px-8 py-6 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-4"></div>
+          <p className="text-white/60 text-xs">Loading orders...</p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <>
-      <main className="flex-1 px-4 lg:px-8 py-6 space-y-4 max-w-7xl w-full flex flex-col justify-start">
-        {/* Mobile menu toggle button if sidebar is collapsed on mobile */}
-        <div className="lg:hidden flex items-center justify-between pb-2">
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label="Open navigation menu"
-            className="grid h-10 w-10 place-items-center rounded-full bg-white/10 border border-white/20 text-white hover:bg-[#640C0C] transition-colors"
-          >
-            <Menu className="h-4 w-4" />
-          </button>
+      <main className="flex-1 px-4 lg:px-8 py-6 space-y-4 w-full flex flex-col justify-start">
+        <div className="flex items-center justify-between pb-2">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label="Open navigation menu"
+              className="grid h-10 w-10 place-items-center rounded-full bg-white/10 border border-white/20 text-white hover:bg-[#640C0C] transition-colors lg:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <h1 className="text-xl font-bold tracking-tight text-white lg:hidden">
+              Orders
+            </h1>
+          </div>
         </div>
 
         <OrderSummaryCards
           counts={counts}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          startDate={startDate}
-          endDate={endDate}
-          onDateChange={handleDateChange}
+          selectedStatus={statusFilter}
+          onStatusClick={handleStatusCardClick}
         />
 
         <OrdersTable
-          orders={dateFilteredOrders}
-          onViewOrder={handleViewOrder}
-          onUpdateStatus={handleUpdateStatus}
-          onCancelOrder={handleCancelOrder}
+          orders={orders}
+          onViewOrder={(order) => setSelectedOrderId(order.id)}
           statusFilter={statusFilter}
-          onStatusFilterChange={(st) => setStatusFilter(st)}
+          onStatusFilterChange={setStatusFilter}
+          paymentFilter={paymentFilter}
+          onPaymentFilterChange={setPaymentFilter}
           searchQuery={searchQuery}
           onSearchQueryChange={setSearchQuery}
         />
       </main>
 
-      {/* 3. Order Details Modal (Priority 3 & 4) */}
       <OrderDetailsModal
         order={selectedOrder}
-        isOpen={isDetailsModalOpen}
-        onClose={handleCloseModal}
+        isOpen={Boolean(selectedOrderId && selectedOrder)}
+        onClose={() => setSelectedOrderId(null)}
         onUpdateStatus={handleUpdateStatus}
-        onCancelOrder={handleCancelOrder}
+        isUpdatingStatus={action.isPending}
       />
     </>
   );
