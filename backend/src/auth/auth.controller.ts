@@ -1,8 +1,11 @@
-import {
+﻿import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
+  Param,
+  Patch,
   Post,
   Req,
   Res,
@@ -11,15 +14,17 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
-import type { LoginDto, SendOtpDto, SignupDto, VerifyOtpDto, CreateAdminDto } from './dto/auth.dto';
-import { LoginSchema, SendOtpSchema, SignupSchema, VerifyOtpSchema, CreateAdminSchema } from './dto/auth.dto';
-import { JwtAuthGuard } from './jwt/jwt-auth.guard';
+import type { LoginDto, SendOtpDto, SignupDto, VerifyOtpDto, CreateAdminDto, UpdateAdminProfileDto, ChangePasswordDto, CreateStaffDto, UpdateStaffDto } from './dto/auth.dto';
+import { LoginSchema, SendOtpSchema, SignupSchema, VerifyOtpSchema, CreateAdminSchema, UpdateAdminProfileSchema, ChangePasswordSchema, CreateStaffSchema, UpdateStaffSchema } from './dto/auth.dto';
+import { AdminGuard, JwtAuthGuard } from './jwt/jwt-auth.guard';
 
 const COOKIE_NAME = 'token';
 
 const cookieOptions = () => ({
   httpOnly: true,
-  sameSite: 'lax' as const,
+
+  sameSite: process.env.NODE_ENV === 'production' ? ('none' as const) : ('lax' as const),
+
   secure: process.env.NODE_ENV === 'production',
   maxAge: 7 * 24 * 60 * 60 * 1000,
   path: '/',
@@ -81,10 +86,49 @@ export class AuthController {
     return this.auth.me(req.user.id, req.user.role);
   }
 
+  @UseGuards(AdminGuard)
   @Post('admin')
   @HttpCode(201)
   async createAdmin(@Body() body: unknown) {
     const dto = CreateAdminSchema.parse(body);
     return this.auth.createAdmin(dto);
+  }
+
+  @UseGuards(AdminGuard)
+  @Get('staff')
+  listStaff() { return this.auth.listStaff(); }
+
+  @UseGuards(AdminGuard)
+  @Post('staff')
+  async createStaff(@Body() body: unknown) { return this.auth.createStaff(CreateStaffSchema.parse(body)); }
+
+  @UseGuards(AdminGuard)
+  @Patch('staff/:id')
+  async updateStaff(@Param('id') id: string, @Body() body: unknown) { return this.auth.updateStaff(id, UpdateStaffSchema.parse(body)); }
+
+  @UseGuards(AdminGuard)
+  @Delete('staff/:id')
+  deleteStaff(@Param('id') id: string) { return this.auth.deleteStaff(id); }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('me')
+  @HttpCode(200)
+  updateProfile(
+    @Req() req: Request & { user: { id: string; role: string } },
+    @Body() body: unknown,
+  ) {
+    const dto = UpdateAdminProfileSchema.parse(body);
+    return this.auth.updateAdminProfile(req.user.id, dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('me/password')
+  @HttpCode(200)
+  changePassword(
+    @Req() req: Request & { user: { id: string; role: string } },
+    @Body() body: unknown,
+  ) {
+    const dto = ChangePasswordSchema.parse(body);
+    return this.auth.changeAdminPassword(req.user.id, dto);
   }
 }

@@ -59,6 +59,18 @@ body {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
+/* Ensure scroll position resets on navigation */
+html {
+  scroll-behavior: auto;
+}
+
+/* Override smooth scroll for instant navigation */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(:target) {
+    scroll-behavior: auto;
+  }
+}
+
 /* Remove native number input spinners across Chrome, Safari, Edge, and Firefox */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {

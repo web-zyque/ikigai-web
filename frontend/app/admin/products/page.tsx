@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { useMobileMenu } from "@/app/admin/layout";
+import { useMobileMenu } from "@/contexts/admin-layout-context";
 import { Package, Menu, Plus } from "lucide-react";
 import { useProducts, useProduct, useUpdateProduct, useDeleteProduct, useAddStock } from "@/hooks/use-products";
 import { InventoryProduct } from "@/components/admin/ProductsInventoryTable";
@@ -157,7 +157,7 @@ export default function ProductsInventoryPage() {
 
   return (
     <>
-      <main className="flex-1 px-4 lg:px-8 py-6 space-y-4 max-w-7xl w-full flex flex-col justify-start">
+      <main className="flex-1 px-4 lg:px-8 py-6 space-y-4 w-full flex flex-col justify-start">
         <div className="flex items-center justify-between pb-2">
           <div className="flex items-center gap-4">
             <button

@@ -1,18 +1,14 @@
 export type StaffStatus = "Active" | "Inactive";
 
 export const STAFF_ROLES = [
-  "Store Manager",
-  "Fitment Specialist",
-  "Inventory Supervisor",
-  "Service Technician",
-  "Sales Executive",
-  "Support Agent",
+  "Staff",
 ] as const;
 
 export type StaffRole = (typeof STAFF_ROLES)[number] | string;
 
 export interface StaffMember {
   id: string;
+  adminId: string;
   name: string;
   email: string;
   phone: string;
@@ -30,4 +26,5 @@ export interface StaffFormData {
   role: string;
   joinDate: string;
   status: StaffStatus;
+  password?: string;
 }
