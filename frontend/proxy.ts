@@ -5,7 +5,7 @@ import type { NextRequest } from 'next/server';
 const PROTECTED_ROUTES = ['/profile', '/orders'];
 const ADMIN_ROUTES = ['/admin'];
 
-export default function middleware(request: NextRequest) {
+export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
   const token = request.cookies.get('token')?.value;
