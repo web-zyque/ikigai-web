@@ -11,7 +11,6 @@ import {
   ShoppingCart,
   UserCheck,
   BarChart3,
-  Settings,
   X,
   PanelLeftClose,
   PanelLeftOpen,
@@ -46,7 +45,6 @@ const DEFAULT_NAV_ITEMS: NavItem[] = [
   { label: "Orders", icon: ShoppingCart, href: "/admin/orders" },
   { label: "Staff", icon: UserCheck, href: "/admin/staff" },
   { label: "Reports", icon: BarChart3, href: "/admin/reports" },
-  { label: "Settings", icon: Settings, href: "/admin/settings" },
 ];
 
 const DEFAULT_PROFILE: AdminProfile = {
