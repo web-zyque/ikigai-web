@@ -3,16 +3,13 @@
 import { useState, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Inter } from "next/font/google";
-import { SlidersHorizontal, X, Search, Sparkles, RotateCcw, Loader2 } from "lucide-react";
-import FilterSidebar, { categoryGroups } from "@/components/store/FilterSidebar";
+import { SlidersHorizontal, X, Search, RotateCcw, Loader2 } from "lucide-react";
+import FilterSidebar from "@/components/store/FilterSidebar";
 import ProductCard from "@/components/store/ProductCard";
 import { useStoreProducts } from "@/hooks/use-store-products";
+import { useCategories } from "@/hooks/use-categories";
 import { mapProductsToStoreProducts } from "@/lib/product-mapper";
 import type { StoreProduct } from "@/lib/product-mapper";
-
-// TODO: Connect to real API for catalog data
-const STORE_CATEGORIES: any[] = [];
-const STORE_BRANDS: any[] = [];
 
 function detectSearchIntent(query: string) {
   return { 
@@ -48,31 +45,27 @@ export default function ProductsList({
   const [searchInput, setSearchInput] = useState(currentSearch);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
+  const { data: categories } = useCategories(false);
+
   if (currentSearch !== prevSearch) {
     setPrevSearch(currentSearch);
     setSearchInput(currentSearch);
   }
 
-  const categoryId = useMemo(() => {
-    if (!currentCategory || currentCategory === "all") return undefined;
-    const category = STORE_CATEGORIES.find(cat => cat.slug === currentCategory);
-
-    return currentCategory;
-  }, [currentCategory]);
+  // Fetch all active products to get total count for "All Products"
+  const { data: allProductsData } = useStoreProducts({
+    limit: 1, // We only need the total count, not actual products
+  });
 
   const { data: apiData, isLoading, error } = useStoreProducts({
     search: currentSearch || undefined,
-  
+    categoryId: (currentCategory && currentCategory !== "all") ? currentCategory : undefined,
   });
 
   const results = useMemo(() => {
     if (!apiData?.products || apiData.products.length === 0) return [];
     
     let products = mapProductsToStoreProducts(apiData.products);
-    
-    if (currentCategory && currentCategory !== "all") {
-      products = products.filter(p => p.category === currentCategory);
-    }
     
     if (currentBrand) {
       const brandLower = currentBrand.toLowerCase();
@@ -81,19 +74,8 @@ export default function ProductsList({
       );
     }
     
-    if (currentSearch) {
-      const searchLower = currentSearch.toLowerCase();
-      products = products.filter(p => 
-        p.name.toLowerCase().includes(searchLower) ||
-        p.brand.toLowerCase().includes(searchLower) ||
-        p.description?.toLowerCase().includes(searchLower) ||
-        p.partType?.toLowerCase().includes(searchLower) ||
-        p.vehicleCompatibility?.some(v => v.toLowerCase().includes(searchLower))
-      );
-    }
-    
     return products;
-  }, [apiData, currentCategory, currentBrand, currentSearch]);
+  }, [apiData, currentBrand]);
 
   const intent = useMemo(() => detectSearchIntent(currentSearch), [currentSearch]);
 
@@ -141,12 +123,10 @@ export default function ProductsList({
   };
 
   const activeCategoryLabel = useMemo(() => {
-    for (const group of categoryGroups) {
-      const found = group.items.find((i) => i.slug === currentCategory);
-      if (found) return found.label;
-    }
-    return "All Products";
-  }, [currentCategory]);
+    if (!currentCategory || currentCategory === "all") return "All Products";
+    const category = categories?.find((cat) => cat.id === currentCategory);
+    return category?.name || "All Products";
+  }, [currentCategory, categories]);
 
   const pageTitle = useMemo(() => {
     if (currentSearch) {
@@ -180,7 +160,10 @@ export default function ProductsList({
             scrollbarColor: "rgba(255,255,255,0.18) transparent",
           }}
         >
-          <FilterSidebar activeCategory={currentCategory} />
+          <FilterSidebar 
+            activeCategory={currentCategory} 
+            totalProducts={allProductsData?.total || 0}
+          />
         </div>
 
         {/* Main Products Content */}
@@ -393,7 +376,10 @@ export default function ProductsList({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <FilterSidebar activeCategory={currentCategory} />
+            <FilterSidebar 
+              activeCategory={currentCategory}
+              totalProducts={allProductsData?.total || 0}
+            />
           </div>
         </div>
       )}
