@@ -175,7 +175,7 @@ export function AuthForm({
 
           <div className="space-y-2">
             <Label htmlFor={isLogin ? "identifier" : "phone"}>
-              {isLogin ? "Phone Number" : "Phone Number"}
+              {isLogin ? "Phone" : "Phone Number"}
             </Label>
             <div className="flex gap-2">
               <div className="relative flex-1">
@@ -183,7 +183,7 @@ export function AuthForm({
                 <Input
                   id={isLogin ? "identifier" : "phone"}
                   type={isLogin ? "text" : "tel"}
-                  placeholder={isLogin ? "Phone number" : "+1 (555) 000-0000"}
+                  placeholder={isLogin ? "Phone" : "+91 98765 43210"}
                   className="pl-10"
                   value={isLogin ? identifier : phone}
                   onChange={(e) => isLogin ? setIdentifier(e.target.value) : setPhone(e.target.value)}

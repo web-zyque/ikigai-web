@@ -165,10 +165,21 @@ export class AuthService {
         .select()
         .from(users)
         .where(eq(users.phone, normalizedPhone));
-      if (!user || !(await argon2.verify(user.passwordHash, password))) {
-        throw new UnauthorizedException('Invalid credentials');
+      if (user && (await argon2.verify(user.passwordHash, password))) {
+        return this.signToken(user.id, 'CUSTOMER');
       }
-      return this.signToken(user.id, 'CUSTOMER');
+
+      // If not found in users, check admins table (staff/admin)
+      const [admin] = await this.db
+        .select()
+        .from(admins)
+        .where(and(eq(admins.phone, normalizedPhone), eq(admins.isActive, true)));
+      if (admin && (await argon2.verify(admin.passwordHash, password))) {
+        return this.signToken(admin.id, admin.role);
+      }
+
+      // Neither user nor admin found, or password verification failed
+      throw new UnauthorizedException('Invalid credentials');
     } else {
 
       const [admin] = await this.db
@@ -252,7 +263,26 @@ export class AuthService {
   }
 
   async createStaff(dto: CreateStaffDto) {
-    const adminId = `staff_${randomBytes(8).toString('hex')}`;
+    // Generate sequential zero-padded staff ID: 001, 002, 003, ...
+    // Get the count of existing staff to determine next ID
+    const existingStaff = await this.db
+      .select({ adminId: admins.adminId })
+      .from(admins)
+      .where(eq(admins.role, 'STAFF'))
+      .orderBy(desc(admins.createdAt));
+
+    // Extract numeric IDs from existing staff (filter those that are numeric/sequential)
+    const numericIds = existingStaff
+      .map((s) => {
+        const num = parseInt(s.adminId, 10);
+        return isNaN(num) ? 0 : num;
+      })
+      .filter((num) => num > 0);
+
+    // Get the next ID: max existing + 1, or 1 if no sequential IDs exist
+    const nextId = numericIds.length > 0 ? Math.max(...numericIds) + 1 : 1;
+    const adminId = String(nextId).padStart(3, '0'); // Format as 001, 002, 003, etc.
+
     try {
       const [admin] = await this.db.insert(admins).values({ adminId, fullName: dto.fullName, email: dto.email.toLowerCase(), phone: dto.phone, passwordHash: await argon2.hash(dto.password), role: 'STAFF' }).returning({ id: admins.id, adminId: admins.adminId, fullName: admins.fullName, email: admins.email, phone: admins.phone, role: admins.role, isActive: admins.isActive, createdAt: admins.createdAt });
       return admin;
