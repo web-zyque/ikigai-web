@@ -11,8 +11,15 @@ import {
   uniqueIndex,
   index,
   varchar,
+  pgSequence,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+
+// PostgreSQL sequence for order numbers
+export const orderNumberSeq = pgSequence('order_number_seq', {
+  startWith: 1000,
+  increment: 1,
+});
 
 export const publicationStatusEnum = pgEnum('publication_status', [
   'active',
