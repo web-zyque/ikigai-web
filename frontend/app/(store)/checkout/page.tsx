@@ -395,7 +395,7 @@ export default function CheckoutPage() {
       saveBuyNowSelection({ ...buyNowSelection, quantity: nextQuantity });
       return;
     }
-    updateQuantity(item.id, delta, item.variantId);
+    updateQuantity(item.id, delta, item.variantId, item.size, item.color);
   };
 
   const handleRemoveCheckoutItem = (item: CartItem) => {
@@ -405,7 +405,7 @@ export default function CheckoutPage() {
       clearBuyNowSelection();
       return;
     }
-    removeFromCart(item.id, item.variantId);
+    removeFromCart(item.id, item.variantId, item.size, item.color);
   };
 
   const handlePlaceOrder = async () => {
