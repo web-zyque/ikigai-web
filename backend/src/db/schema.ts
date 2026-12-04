@@ -43,6 +43,9 @@ export const paymentWebhookStatusEnum = pgEnum('payment_webhook_status', [
 export const refundStatusEnum = pgEnum('refund_status', [
   'PENDING', 'PROCESSING', 'SUCCESS', 'FAILED',
 ]);
+export const dealTypeEnum = pgEnum('deal_type', [
+  'NEW_DROP', 'BEST_SELLING', 'HOT_DEAL',
+]);
 
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -454,3 +457,25 @@ export const orderStatusHistory = pgTable(
   },
   (table) => [index('order_status_history_order_created_idx').on(table.orderId, table.createdAt)],
 );
+
+export const dropsDeals = pgTable(
+  'drops_deals',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    productId: uuid('product_id')
+      .references(() => products.id, { onDelete: 'cascade' })
+      .notNull(),
+    dealType: dealTypeEnum('deal_type').notNull(),
+    badge: text('badge').notNull(),
+    headline: text('headline').notNull(),
+    isActive: boolean('is_active').default(true).notNull(),
+    sortOrder: integer('sort_order').default(0).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('drops_deals_product_id_idx').on(table.productId),
+    index('drops_deals_is_active_sort_order_idx').on(table.isActive, table.sortOrder),
+  ],
+);
+

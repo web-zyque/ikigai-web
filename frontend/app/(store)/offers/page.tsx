@@ -2,92 +2,37 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation"
-
-const offers = [
-    {
-        id: 1,
-        title: "Brake System Sale — Up to 33% Off",
-        image: "/images/category_brakes.jpg",
-        href: "/offers/brake-system-sale",
-        badge: "Sale",
-    },
-    {
-        id: 2,
-        title: "New Arrival: Bilstein Suspension Kits",
-        image: "/images/category_suspension.jpg",
-        href: "/offers/bilstein-suspension-new",
-        badge: "New",
-    },
-    {
-        id: 3,
-        title: "Engine Performance — K&N Intake 30% Off",
-        image: "/images/category_engine.jpg",
-        href: "/offers/engine-performance-deals",
-        badge: "Hot",
-    },
-    {
-        id: 4,
-        title: "Michelin Tyres — Fresh Stock, Best Prices",
-        image: "/images/category_tires.jpg",
-        href: "/offers/michelin-tyres-arrivals",
-        badge: "New",
-    },
-    {
-        id: 5,
-        title: "Premium LED Lighting — Up to 25% Off",
-        image: "/images/category_lighting.jpg",
-        href: "/offers/led-lighting-sale",
-        badge: "Sale",
-    },
-    {
-        id: 6,
-        title: "Performance Exhaust Systems — Special Deals",
-        image: "/images/category_exhaust.jpg",
-        href: "/offers/exhaust-system-deals",
-        badge: "Hot",
-    },
-    {
-        id: 7,
-        title: "Alloy Wheels — Limited Time Offers",
-        image: "/images/category_wheels.jpg",
-        href: "/offers/alloy-wheels-sale",
-        badge: "Sale",
-    },
-    {
-        id: 8,
-        title: "Interior Accessories — New Collection",
-        image: "/images/category_interior.jpg",
-        href: "/offers/interior-accessories-new",
-        badge: "New",
-    },
-    {
-        id: 9,
-        title: "Air Intake Systems — Performance Deals",
-        image: "/images/category_air-intake.jpg",
-        href: "/offers/air-intake-deals",
-        badge: "Hot",
-    },
-    {
-        id: 10,
-        title: "Car Care Essentials — Up to 20% Off",
-        image: "/images/category_car-care.jpg",
-        href: "/offers/car-care-sale",
-        badge: "Sale",
-    },
-];
+import { useQuery } from "@tanstack/react-query";
+import { dropsDealsService } from "@/services/drops-deals.service";
+import { Loader2 } from "lucide-react";
 
 const badgeColors: Record<string, string> = {
-    Sale: "bg-[#640C0C]",
-    New: "bg-cyan-950",
-    Hot: "bg-red-700",
+    NEW: "bg-cyan-950",
+    "BEST SELLER": "bg-[#640C0C]",
+    HOT: "bg-red-700",
 };
 
 export default function OffersPage() {
-    const router = useRouter()
+    const { data: drops, isLoading } = useQuery({
+        queryKey: ["drops-deals-active"],
+        queryFn: dropsDealsService.listActive,
+    });
+
+    if (isLoading) {
+        return (
+            <main className="min-h-screen bg-black text-white">
+                <div className="flex items-center justify-center min-h-screen">
+                    <Loader2 className="h-8 w-8 animate-spin text-[#640C0C]" />
+                </div>
+            </main>
+        );
+    }
+
+    const offers = drops ?? [];
+
     return (
         <main className="min-h-screen bg-black text-white">
-            <section className="mx-auto w-full max-w-350 px-6 pt-12 pb-8 lg:px-12 lg:pt-16">     
+            <section className="mx-auto w-full max-w-[1400px] px-6 pt-12 pb-8 lg:px-12 lg:pt-16">     
                 <div className="mb-2 flex items-center gap-2">
                     <span className="inline-block h-1 w-6 rounded-full bg-[#640C0C]" />
 
@@ -108,51 +53,69 @@ export default function OffersPage() {
                     </div>
 
                     <span className="shrink-0 text-xs text-white/40 sm:text-sm">
-                        {offers.length} Offers
+                        {offers.length} {offers.length === 1 ? 'Offer' : 'Offers'}
                     </span>
                 </div>
             </section>
 
             {/* Offers Grid */}
-            <section className="mx-auto w-full max-w-350 px-6 pb-16 lg:px-12 lg:pb-24">
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">
-                    {offers.map((offer) => (
-                        <Link
-                            key={offer.id}
-                            href={offer.href}
-                            className="group relative block aspect-square w-full overflow-hidden rounded-2xl border border-white/5 bg-[#0a0a0a] transition-all duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-2xl hover:shadow-black/70"
+            <section className="mx-auto w-full max-w-[1400px] px-6 pb-16 lg:px-12 lg:pb-24">
+                {offers.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-20 text-center">
+                        <p className="text-lg text-white/50">No active offers at the moment.</p>
+                        <Link 
+                            href="/products" 
+                            className="mt-4 text-sm font-semibold text-[#640C0C] hover:opacity-80"
                         >
-                            <Image
-                                src={offer.image}
-                                alt={offer.title}
-                                fill
-                                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                                className="object-contain mix-blend-screen p-4 transition-transform duration-500 group-hover:scale-105"
-                            />
-
-                            {/* Bottom Gradient */}
-                            <div className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-transparent" />
-
-                            {/* Badge */}
-                            <span
-                                className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow ${badgeColors[offer.badge] ?? "bg-[#640C0C]"
-                                    }`}
-                            >
-                                {offer.badge}
-                            </span>
-
-                            {/* Title */}
-                            <div className="absolute bottom-0 left-0 right-0 p-4">
-                                <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-white drop-shadow">
-                                    {offer.title}
-                                </p>
-                            </div>
-
-                            {/* Hover Border */}
-                            <div className="pointer-events-none absolute inset-0 rounded-2xl ring-0 ring-white/0 transition-all duration-300 group-hover:ring-1 group-hover:ring-white/15" />
+                            Browse All Products
                         </Link>
-                    ))}
-                </div>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 lg:gap-5">
+                        {offers.map((drop) => {
+                            const imageUrl = drop.product?.images?.[0]?.imageUrl || "/images/placeholder.jpg";
+                            const productName = drop.product?.name || "Product";
+                            const productId = drop.product?.id;
+
+                            return (
+                                <Link
+                                    key={drop.id}
+                                    href={productId ? `/products/${productId}` : "#"}
+                                    className="group relative block aspect-square w-full overflow-hidden rounded-2xl border border-white/5 bg-[#0a0a0a] transition-all duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-2xl hover:shadow-black/70"
+                                >
+                                    <Image
+                                        src={imageUrl}
+                                        alt={productName}
+                                        fill
+                                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                                        className="object-contain mix-blend-screen p-4 transition-transform duration-500 group-hover:scale-105"
+                                    />
+
+                                    {/* Bottom Gradient */}
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+
+                                    {/* Badge */}
+                                    <span
+                                        className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow ${badgeColors[drop.badge] ?? "bg-[#640C0C]"
+                                            }`}
+                                    >
+                                        {drop.badge}
+                                    </span>
+
+                                    {/* Title */}
+                                    <div className="absolute bottom-0 left-0 right-0 p-4">
+                                        <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-white drop-shadow">
+                                            {drop.headline}
+                                        </p>
+                                    </div>
+
+                                    {/* Hover Border */}
+                                    <div className="pointer-events-none absolute inset-0 rounded-2xl ring-0 ring-white/0 transition-all duration-300 group-hover:ring-1 group-hover:ring-white/15" />
+                                </Link>
+                            );
+                        })}
+                    </div>
+                )}
             </section>
         </main>
     );
