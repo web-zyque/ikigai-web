@@ -35,6 +35,7 @@ export default function StaffDetailsModal({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isStatusDialogOpen, setIsStatusDialogOpen] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+  const [localStatus, setLocalStatus] = useState<"Active" | "Inactive" | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -49,6 +50,11 @@ export default function StaffDetailsModal({
       };
     }
   }, [isOpen, onClose]);
+
+  // Sync local status with staff prop when it changes
+  useEffect(() => {
+    setLocalStatus(null);
+  }, [staff?.id]);
 
   if (!isOpen || !staff) return null;
 
@@ -81,7 +87,8 @@ export default function StaffDetailsModal({
     setTimeout(() => setCopiedId(false), 2000);
   };
 
-  const isStaffActive = staff.status === "Active";
+  // Use optimistic local status if set, otherwise use current staff status
+  const isStaffActive = (localStatus ?? staff.status) === "Active";
   const initials = getInitials(staff.name);
 
   return (
@@ -126,7 +133,7 @@ export default function StaffDetailsModal({
                         isStaffActive ? "bg-emerald-400" : "bg-zinc-400"
                       }`}
                     />
-                    {staff.status}
+                    {localStatus ?? staff.status}
                   </div>
 
                   {/* ID Badge */}
@@ -175,7 +182,9 @@ export default function StaffDetailsModal({
 
             <button
               type="button"
-              onClick={() => setIsStatusDialogOpen(true)}
+              onClick={() => {
+                setIsStatusDialogOpen(true);
+              }}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap h-9 ${
                 isStaffActive
                   ? "border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300"
@@ -292,6 +301,7 @@ export default function StaffDetailsModal({
         isOpen={isStatusDialogOpen}
         onClose={() => setIsStatusDialogOpen(false)}
         onConfirm={() => {
+          setLocalStatus(isStaffActive ? "Inactive" : "Active");
           setIsStatusDialogOpen(false);
           onToggleStatus(staff.id);
         }}
